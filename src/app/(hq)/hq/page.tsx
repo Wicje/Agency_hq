@@ -1,11 +1,12 @@
 import { desc, eq } from "drizzle-orm";
 import {
   HqHomeClient,
+  type HomeActivityItem,
   type HomeClientRow,
   type HomeTaskCard,
 } from "@/components/hq-home-client";
 import { getDb } from "@/db";
-import { projects, proposals } from "@/db/schema";
+import { activityEvents, projects, proposals } from "@/db/schema";
 import { requireHqAccess } from "@/lib/auth";
 import type { ProjectStatus } from "@/lib/domain";
 import { listCalendarEvents } from "@/lib/integrations/calendar";
@@ -22,17 +23,18 @@ const PHASE_ORDER: ProjectStatus[] = [
   "completed",
 ];
 
-function getFilledSegments(status: ProjectStatus): number {
-  if (status === "offboarding") return 5;
+function getProgressPct(status: ProjectStatus): number {
+  if (status === "offboarding") return 86;
   const idx = PHASE_ORDER.indexOf(status);
-  return idx === -1 ? 1 : idx + 1;
+  if (idx === -1) return 16;
+  return Math.round(((idx + 1) / PHASE_ORDER.length) * 100);
 }
 
 export default async function HqCommandCenterPage() {
   const user = await requireHqAccess();
   const db = await getDb();
 
-  const [allProjects, pendingProposals, upcomingEvents] = await Promise.all([
+  const [allProjects, pendingProposals, upcomingEvents, recentActivity] = await Promise.all([
     db.select().from(projects).orderBy(desc(projects.updatedAt)),
     db
       .select({
@@ -44,6 +46,15 @@ export default async function HqCommandCenterPage() {
       .where(eq(proposals.status, "internal_review"))
       .orderBy(desc(proposals.createdAt)),
     listCalendarEvents(user.id, 14),
+    db
+      .select({
+        event: activityEvents,
+        project: projects,
+      })
+      .from(activityEvents)
+      .innerJoin(projects, eq(activityEvents.projectId, projects.id))
+      .orderBy(desc(activityEvents.occurredAt))
+      .limit(10),
   ]);
 
   const todayLabel = new Intl.DateTimeFormat("en-GB", {
@@ -55,11 +66,9 @@ export default async function HqCommandCenterPage() {
   const initial = user.name.slice(0, 1).toUpperCase();
   const now = Date.now();
 
-  const clientProjects = allProjects.filter(
-    (p) => p.type === "client" && p.status !== "archived",
-  );
+  const activePortfolioProjects = allProjects.filter((p) => p.status !== "archived");
 
-  const clientRows: HomeClientRow[] = clientProjects.map((p) => {
+  const clientRows: HomeClientRow[] = activePortfolioProjects.map((p) => {
     const isActive = ["onboarding", "active", "delivery", "offboarding"].includes(p.status);
     const ref = p.lastCheckpointAt ? p.lastCheckpointAt.getTime() : p.createdAt.getTime();
     const diffDays = Math.floor((now - ref) / (1000 * 60 * 60 * 24));
@@ -70,23 +79,23 @@ export default async function HqCommandCenterPage() {
       name: p.name,
       company: p.clientCompany,
       status: p.status,
-      filledSegments: getFilledSegments(p.status),
+      progressPct: getProgressPct(p.status),
       isStale,
-      lastUpdateLabel: diffDays > 0 ? `${diffDays}d overdue` : formatRelativeDays(p.lastCheckpointAt),
+      lastUpdateLabel: diffDays > 0 ? `${diffDays}d ago` : formatRelativeDays(p.lastCheckpointAt),
     };
   });
 
-  // Column 1: To do (Proposals awaiting review + overdue client checkpoints)
-  const attentionCards: HomeTaskCard[] = [
+  // Column 1: To do
+  const todoCards: HomeTaskCard[] = [
     ...pendingProposals.map(({ proposal, project }) => ({
-      id: proposal.id,
+      id: `prop-${proposal.id}`,
       title: `Approve & send proposal`,
       clientLabel: project.clientCompany || project.name,
       clientSeed: project.clientCompany || project.name,
       href: `/hq/projects/${project.id}?tab=proposal`,
       dueLabel: "Needs review",
       dueTone: "today" as const,
-      createdLabel: `Created  ${formatDate(proposal.createdAt)}`,
+      createdLabel: `Created ${formatDate(proposal.createdAt)}`,
       assigneeInitial: initial,
     })),
     ...clientRows
@@ -99,29 +108,30 @@ export default async function HqCommandCenterPage() {
         href: `/hq/projects/${r.id}`,
         dueLabel: r.lastUpdateLabel,
         dueTone: "overdue" as const,
-        createdLabel: `Project  ${r.name}`,
+        createdLabel: `Project ${r.name}`,
         assigneeInitial: initial,
       })),
   ];
 
-  // Column 2: Doing (Active client + internal builds)
-  const activeCards: HomeTaskCard[] = allProjects
+  // Column 2: Doing
+  const doingCards: HomeTaskCard[] = allProjects
     .filter((p) => ["onboarding", "active", "delivery", "offboarding"].includes(p.status))
-    .slice(0, 5)
+    .slice(0, 6)
     .map((p) => ({
-      id: p.id,
+      id: `proj-${p.id}`,
       title: p.name,
-      clientLabel: p.type === "internal" ? "Studio Internal" : p.clientCompany || p.clientName || "Client",
+      clientLabel:
+        p.type === "internal" ? "Studio Internal" : p.clientCompany || p.clientName || "Client",
       clientSeed: p.clientCompany || p.name,
       href: `/hq/projects/${p.id}`,
       dueLabel: p.targetLaunchDate ? formatDate(p.targetLaunchDate) : "Active",
       dueTone: "normal" as const,
-      createdLabel: `Updated  ${formatDate(p.updatedAt)}`,
+      createdLabel: `Updated ${formatDate(p.updatedAt)}`,
       assigneeInitial: initial,
     }));
 
-  // Column 3: Schedule (Upcoming meetings with Google Meet / Calendar logos)
-  const scheduleCards: HomeTaskCard[] = upcomingEvents.slice(0, 5).map((evt) => {
+  // Column 3: Scheduled
+  const scheduledCards: HomeTaskCard[] = upcomingEvents.slice(0, 6).map((evt) => {
     const start = new Date(evt.startAt);
     const isToday = start.toDateString() === new Date().toDateString();
     const timeStr = new Intl.DateTimeFormat("en-US", {
@@ -131,27 +141,56 @@ export default async function HqCommandCenterPage() {
     const isMeet = Boolean(evt.location?.toLowerCase().includes("meet"));
 
     return {
-      id: evt.id,
+      id: `evt-${evt.id}`,
       title: evt.title,
       clientLabel: evt.matchedProject?.name || evt.location || "Calendar",
       clientSeed: evt.matchedProject?.name || "__calendar__",
       href: "/hq/calendar",
       dueLabel: isToday ? `Today ${timeStr}` : `${formatDate(start)}`,
       dueTone: isToday ? "today" : "normal",
-      createdLabel: evt.attendees.length > 0 ? `With  ${evt.attendees[0]}` : "Focus block",
+      createdLabel: evt.attendees[0] || "Scheduled block",
       assigneeInitial: initial,
       isMeet,
     };
   });
 
+  // Column 4: Completed
+  const completedCards: HomeTaskCard[] = allProjects
+    .filter((p) => p.status === "completed")
+    .slice(0, 6)
+    .map((p) => ({
+      id: `done-${p.id}`,
+      title: p.name,
+      clientLabel: p.clientCompany || p.clientName || "Shipped",
+      clientSeed: p.clientCompany || p.name,
+      href: `/hq/projects/${p.id}`,
+      dueLabel: "Completed",
+      dueTone: "normal" as const,
+      createdLabel: `Delivered ${formatDate(p.updatedAt)}`,
+      assigneeInitial: initial,
+    }));
+
+  const activityItems: HomeActivityItem[] = recentActivity.map(({ event, project }) => ({
+    id: event.id,
+    source: event.source,
+    title: event.title,
+    projectName: project.name,
+    projectId: project.id,
+    url: event.url,
+    createdLabel: formatDate(event.occurredAt),
+  }));
+
   return (
     <HqHomeClient
-      firstName={user.name.split(" ")[0]}
       todayLabel={todayLabel}
       clientRows={clientRows}
-      attentionCards={attentionCards}
-      activeCards={activeCards}
-      scheduleCards={scheduleCards}
+      initialColumns={{
+        todo: todoCards,
+        doing: doingCards,
+        scheduled: scheduledCards,
+        completed: completedCards,
+      }}
+      activityItems={activityItems}
     />
   );
 }

@@ -3,6 +3,7 @@ import { HqSearchSession, type SearchableItem } from "@/components/hq-search-ses
 import { getDb } from "@/db";
 import { emailLogs, leads, projects, proposals } from "@/db/schema";
 import { requireHqAccess } from "@/lib/auth";
+import { getGoogleConnectionStatus } from "@/lib/integrations/google";
 import { siteConfig } from "@/lib/site-config";
 
 export const dynamic = "force-dynamic";
@@ -11,11 +12,12 @@ export default async function HqSearchPage() {
   const user = await requireHqAccess();
   const db = await getDb();
 
-  const [allProjects, allLeads, allProposals, recentEmails] = await Promise.all([
+  const [allProjects, allLeads, allProposals, recentEmails, googleStatus] = await Promise.all([
     db.select().from(projects).orderBy(desc(projects.updatedAt)),
     db.select().from(leads).orderBy(desc(leads.createdAt)).limit(30),
     db.select().from(proposals).orderBy(desc(proposals.updatedAt)).limit(30),
     db.select().from(emailLogs).orderBy(desc(emailLogs.createdAt)).limit(25),
+    getGoogleConnectionStatus(user.id),
   ]);
 
   const projectMap = new Map(allProjects.map((p) => [p.id, p]));
@@ -78,6 +80,11 @@ export default async function HqSearchPage() {
       items={items}
       projectOptions={allProjects.map((p) => ({ id: p.id, name: p.name }))}
       nextClientProjectHref={activeClient ? `/hq/projects/${activeClient.id}` : "/hq/projects"}
+      googleStatus={{
+        connected: googleStatus.connected,
+        oauthConfigured: googleStatus.configured,
+        accountEmail: googleStatus.accountEmail,
+      }}
     />
   );
 }

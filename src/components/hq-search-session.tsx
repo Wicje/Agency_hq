@@ -30,6 +30,11 @@ import {
   VercelLogo,
 } from "@/components/brand-logos";
 import { Drape } from "@/components/fabricui/drape";
+import {
+  ToolConnectSheet,
+  renderToolIcon,
+  type StudioToolKey,
+} from "@/components/tool-connect-sheet";
 
 export interface SearchableItem {
   id: string;
@@ -48,6 +53,11 @@ interface HqSearchSessionProps {
   items: SearchableItem[];
   projectOptions: Array<{ id: string; name: string }>;
   nextClientProjectHref: string;
+  googleStatus: {
+    connected: boolean;
+    oauthConfigured: boolean;
+    accountEmail?: string | null;
+  };
 }
 
 export function HqSearchSession({
@@ -56,6 +66,7 @@ export function HqSearchSession({
   items,
   projectOptions,
   nextClientProjectHref,
+  googleStatus,
 }: HqSearchSessionProps) {
   const router = useRouter();
   const [query, setQuery] = useState("");
@@ -65,6 +76,7 @@ export function HqSearchSession({
   const [workspaceFilter, setWorkspaceFilter] = useState<"all" | "client" | "internal">("all");
   const [selectedProjectId, setSelectedProjectId] = useState<string>("all");
   const [showToolsStrip, setShowToolsStrip] = useState(true);
+  const [activeTool, setActiveTool] = useState<StudioToolKey | null>(null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -248,24 +260,41 @@ export function HqSearchSession({
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: "auto" }}
                 exit={{ opacity: 0, height: 0 }}
-                className="flex items-center justify-between gap-3 border-t border-[var(--hq-border-subtle)] bg-[var(--hq-composer-strip)] px-4 py-2.5"
+                className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hq-border-subtle)] bg-[var(--hq-composer-strip)] px-4 py-2.5"
               >
-                <Link
-                  href="/hq/calendar"
-                  className="flex items-center gap-2 text-xs text-[var(--hq-text-muted)] transition hover:text-[var(--hq-text)]"
+                <button
+                  type="button"
+                  onClick={() => setActiveTool("github")}
+                  className="flex items-center gap-2 text-xs font-medium text-[var(--hq-text-secondary)] transition hover:text-[var(--hq-text)]"
                 >
                   <Plug className="h-3.5 w-3.5" />
                   Connect your tools to {brandName}
-                </Link>
-                <div className="flex items-center gap-2">
-                  <GitHubLogo className="h-3.5 w-3.5 text-[var(--hq-text)]" />
-                  <VercelLogo className="h-3 w-3 text-[var(--hq-text)]" />
-                  <FigmaLogo className="h-3.5 w-3.5" />
-                  <NotionLogo className="h-3.5 w-3.5 text-[var(--hq-text)]" />
-                  <GmailLogo className="h-3.5 w-3.5" />
-                  <GoogleCalendarLogo className="h-3.5 w-3.5" />
-                  <GoogleMeetLogo className="h-3.5 w-3.5" />
-                  <SupabaseLogo className="h-3.5 w-3.5" />
+                </button>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(
+                    [
+                      { key: "github", label: "Connect GitHub" },
+                      { key: "vercel", label: "Connect Vercel" },
+                      { key: "figma", label: "Connect Figma" },
+                      { key: "notion", label: "Connect Notion" },
+                      { key: "gmail", label: "Connect Gmail" },
+                      { key: "calendar", label: "Connect Google Calendar" },
+                      { key: "meet", label: "Connect Google Meet" },
+                      { key: "supabase", label: "Connect Supabase" },
+                    ] as const
+                  ).map((tool) => (
+                    <button
+                      key={tool.key}
+                      type="button"
+                      onClick={() => setActiveTool(tool.key)}
+                      aria-label={tool.label}
+                      data-tip={tool.label}
+                      data-side="top"
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-transparent text-[var(--hq-text)] transition hover:border-[var(--hq-border)] hover:bg-[var(--hq-surface)]"
+                    >
+                      {renderToolIcon(tool.key, "h-3.5 w-3.5")}
+                    </button>
+                  ))}
                   <button
                     type="button"
                     onClick={() => setShowToolsStrip(false)}
@@ -399,6 +428,13 @@ export function HqSearchSession({
           </motion.div>
         </div>
       </section>
+
+      <ToolConnectSheet
+        activeTool={activeTool}
+        onClose={() => setActiveTool(null)}
+        projectOptions={projectOptions}
+        googleStatus={googleStatus}
+      />
     </div>
   );
 }
