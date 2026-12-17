@@ -53,7 +53,7 @@ export function ProjectTypePill({ type }: { type: "client" | "internal" }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-[11px] font-medium uppercase tracking-wider",
+        "inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium",
         type === "internal"
           ? "border-indigo-200 bg-indigo-50 text-indigo-700"
           : "border-zinc-200 bg-zinc-50 text-zinc-600",

@@ -9,7 +9,6 @@ import {
   ChevronDown,
   Plus,
   Search,
-  Sparkles,
 } from "lucide-react";
 import {
   ClientBrandMark,
@@ -299,7 +298,6 @@ function KanbanColumn({
 
         {cards.length === 0 ? (
           <div className="rounded-xl border border-dashed border-[var(--hq-border)] bg-[var(--hq-surface)]/60 p-6 text-center text-xs text-[var(--hq-text-muted)]">
-            <Sparkles className="mx-auto mb-1.5 h-4 w-4 opacity-60" />
             {emptyText}
           </div>
         ) : null}

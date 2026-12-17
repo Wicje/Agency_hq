@@ -3,6 +3,9 @@
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import { CalendarPlus, Clock, ExternalLink, MapPin, Trash2 } from "lucide-react";
+import { Button } from "@/components/fabricui/button";
+import { Field, FieldLabel, Input } from "@/components/fabricui/input";
+import { Textarea } from "@/components/fabricui/textarea";
 import { GoogleCalendarLogo, GoogleMeetLogo } from "@/components/brand-logos";
 import {
   createCalendarEventAction,
@@ -227,27 +230,24 @@ export function CalendarWorkspace({
             </p>
           ) : null}
 
-          <div>
-            <label className="block font-mono text-[10px] uppercase tracking-wider text-[var(--hq-text-muted)]">
-              Title *
-            </label>
-            <input
+          <Field className="w-full">
+            <FieldLabel>Title</FieldLabel>
+            <Input
               name="title"
               required
-              placeholder="Client Checkpoint Walkthrough"
-              className="mt-1 w-full rounded-lg border border-[var(--hq-border)] bg-[var(--hq-canvas)] px-3 py-2 text-xs text-[var(--hq-text)] outline-none focus:border-[var(--hq-text-secondary)]"
+              placeholder="Client checkpoint walkthrough"
+              className="w-full"
             />
-          </div>
+          </Field>
 
-          <div>
-            <label className="block font-mono text-[10px] uppercase tracking-wider text-[var(--hq-text-muted)]">
-              Link Project (auto-adds client email)
-            </label>
+          <Field as="div" className="w-full">
+            <FieldLabel htmlFor="cal-project-select">Link project (auto-adds client email)</FieldLabel>
             <select
+              id="cal-project-select"
               name="projectId"
               value={selectedProjectId}
               onChange={(e) => handleProjectChange(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-[var(--hq-border)] bg-[var(--hq-canvas)] px-3 py-2 text-xs text-[var(--hq-text)] outline-none focus:border-[var(--hq-text-secondary)]"
+              className="h-9 w-full rounded-[14px] border border-[var(--hq-border)] bg-[var(--hq-surface)] px-3 text-[13.5px] text-[var(--hq-text)] outline-none focus:border-[var(--hq-text-secondary)]"
             >
               <option value="">None / Personal block</option>
               {projectOptions.map((p) => (
@@ -256,78 +256,60 @@ export function CalendarWorkspace({
                 </option>
               ))}
             </select>
-          </div>
+          </Field>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className="block font-mono text-[10px] uppercase tracking-wider text-[var(--hq-text-muted)]">
-                Start *
-              </label>
-              <input
+            <Field className="w-full">
+              <FieldLabel>Start</FieldLabel>
+              <Input
                 name="startAt"
                 type="datetime-local"
                 required
                 defaultValue={toLocalDateTimeInput(defaultStart)}
-                className="mt-1 w-full rounded-lg border border-[var(--hq-border)] bg-[var(--hq-canvas)] px-2.5 py-2 font-mono text-[11px] text-[var(--hq-text)] outline-none focus:border-[var(--hq-text-secondary)]"
+                className="w-full"
               />
-            </div>
-            <div>
-              <label className="block font-mono text-[10px] uppercase tracking-wider text-[var(--hq-text-muted)]">
-                End *
-              </label>
-              <input
+            </Field>
+            <Field className="w-full">
+              <FieldLabel>End</FieldLabel>
+              <Input
                 name="endAt"
                 type="datetime-local"
                 required
                 defaultValue={toLocalDateTimeInput(defaultEnd)}
-                className="mt-1 w-full rounded-lg border border-[var(--hq-border)] bg-[var(--hq-canvas)] px-2.5 py-2 font-mono text-[11px] text-[var(--hq-text)] outline-none focus:border-[var(--hq-text-secondary)]"
+                className="w-full"
               />
-            </div>
+            </Field>
           </div>
 
-          <div>
-            <label className="block font-mono text-[10px] uppercase tracking-wider text-[var(--hq-text-muted)]">
-              Attendees (comma-separated emails)
-            </label>
-            <input
+          <Field className="w-full">
+            <FieldLabel>Attendees (comma-separated emails)</FieldLabel>
+            <Input
               name="attendees"
               value={attendees}
               onChange={(e) => setAttendees(e.target.value)}
               placeholder="client@company.com"
-              className="mt-1 w-full rounded-lg border border-[var(--hq-border)] bg-[var(--hq-canvas)] px-3 py-2 font-mono text-xs text-[var(--hq-text)] outline-none focus:border-[var(--hq-text-secondary)]"
+              className="w-full"
             />
-          </div>
+          </Field>
 
-          <div>
-            <label className="block font-mono text-[10px] uppercase tracking-wider text-[var(--hq-text-muted)]">
-              Location / Meet Link
-            </label>
-            <input
-              name="location"
-              placeholder="Google Meet"
-              className="mt-1 w-full rounded-lg border border-[var(--hq-border)] bg-[var(--hq-canvas)] px-3 py-2 text-xs text-[var(--hq-text)] outline-none focus:border-[var(--hq-text-secondary)]"
-            />
-          </div>
+          <Field className="w-full">
+            <FieldLabel>Location or Meet link</FieldLabel>
+            <Input name="location" placeholder="Google Meet" className="w-full" />
+          </Field>
 
-          <div>
-            <label className="block font-mono text-[10px] uppercase tracking-wider text-[var(--hq-text-muted)]">
-              Notes
-            </label>
-            <textarea
+          <Field className="w-full">
+            <FieldLabel>Notes</FieldLabel>
+            <Textarea
               name="description"
               rows={2}
               placeholder="Agenda points..."
-              className="mt-1 w-full rounded-lg border border-[var(--hq-border)] bg-[var(--hq-canvas)] px-3 py-2 text-xs text-[var(--hq-text)] outline-none focus:border-[var(--hq-text-secondary)]"
+              className="w-full"
             />
-          </div>
+          </Field>
 
-          <button
-            type="submit"
-            disabled={isCreating}
-            className="w-full rounded-lg bg-[var(--hq-cta-bg)] px-4 py-2 text-xs font-semibold text-[var(--hq-cta-text)] transition hover:opacity-90 disabled:opacity-50"
-          >
-            {isCreating ? "Scheduling..." : "Create Calendar Event"}
-          </button>
+          <Button type="submit" variant="primary" size="md" disabled={isCreating} className="w-full">
+            {isCreating ? "Scheduling..." : "Create calendar event"}
+          </Button>
         </form>
       </div>
     </div>

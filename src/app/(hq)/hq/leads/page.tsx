@@ -1,6 +1,6 @@
 import { desc, eq } from "drizzle-orm";
 import Link from "next/link";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { ProjectStatusBadge, ProposalStatusBadge } from "@/components/ui";
 import { getDb } from "@/db";
 import { leads, projects, proposals } from "@/db/schema";
@@ -36,7 +36,7 @@ export default async function HqLeadsPage() {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-widest text-[var(--hq-text-muted)]">
+          <p className="text-[12px] font-medium text-[var(--hq-text-muted)]">
             Pipeline
           </p>
           <h1 className="mt-1 text-2xl font-medium tracking-tight text-[var(--hq-text)]">
@@ -73,7 +73,7 @@ export default async function HqLeadsPage() {
                     {lead.company ? ` (${lead.company})` : ""} · {lead.email} · Received{" "}
                     {formatDate(lead.createdAt)}
                   </p>
-                  <div className="flex flex-wrap gap-2 pt-1 font-mono text-[11px] text-[var(--hq-text-muted)]">
+                  <div className="flex flex-wrap gap-2 pt-1 text-[12px] text-[var(--hq-text-muted)]">
                     <span className="rounded border border-[var(--hq-border)] bg-[var(--hq-well)] px-2 py-0.5">
                       Budget: {lead.budgetRange}
                     </span>
@@ -88,10 +88,9 @@ export default async function HqLeadsPage() {
                     href={`/hq/projects/${project.id}?tab=proposal`}
                     className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[var(--hq-cta-bg)] px-4 py-2 text-xs font-semibold text-[var(--hq-cta-text)] transition hover:opacity-90"
                   >
-                    <Sparkles className="h-3.5 w-3.5" />
                     {proposal?.status === "internal_review"
-                      ? "Review & Approve"
-                      : "Open Proposal Studio"}
+                      ? "Review & approve"
+                      : "Open proposal studio"}
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 ) : null}

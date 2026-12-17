@@ -1,18 +1,15 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import {
-  CheckSquare,
-  ExternalLink,
-  Send,
-  Sparkles,
-  Square,
-} from "lucide-react";
+import { CheckSquare, ExternalLink, Send, Square } from "lucide-react";
 import {
   draftCheckpointAction,
   publishCheckpointAction,
   type ActionFeedback,
 } from "@/app/(hq)/hq/actions";
+import { Button } from "@/components/fabricui/button";
+import { Field, FieldLabel, Input } from "@/components/fabricui/input";
+import { Textarea } from "@/components/fabricui/textarea";
 import type { ActivityEvent } from "@/db/schema";
 
 const initialFeedback: ActionFeedback = {};
@@ -62,7 +59,7 @@ export function CheckpointComposer({
         if (draft.previewUrl) setPreviewUrl(draft.previewUrl);
         setDraftHint(
           draft.aiGenerated
-            ? "Drafted via AI Gateway — review and tweak before publishing."
+            ? "Drafted from recent activity — review and edit before publishing."
             : "Structured draft generated from recent activity — edit freely before publishing.",
         );
       } catch (err) {
@@ -72,34 +69,33 @@ export function CheckpointComposer({
   };
 
   return (
-    <section className="rounded-xl border border-[var(--hq-border)] bg-[var(--hq-surface)] p-5">
+    <section className="rounded-xl border border-[var(--hq-border)] bg-[var(--hq-surface)] p-5 font-sans">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hq-border-subtle)] pb-4">
         <div>
-          <h2 className="text-sm font-semibold text-[var(--hq-text)]">
-            Curated Checkpoint Composer
+          <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--hq-text)]">
+            Curated checkpoint composer
           </h2>
-          <p className="mt-0.5 text-xs text-[var(--hq-text-muted)]">
-            Turn recent GitHub PRs and Vercel previews into a calm client update with 1-click
-            Approve / Request Changes.
+          <p className="mt-0.5 text-[12.5px] text-[var(--hq-text-muted)]">
+            Turn recent GitHub PRs and Vercel previews into a clear client update with one-click
+            approval.
           </p>
         </div>
 
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
           onClick={handleAiDraft}
           disabled={isDrafting}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--hq-border)] bg-[var(--hq-well)] px-3 py-1.5 text-xs font-medium text-[var(--hq-text)] transition hover:border-[var(--hq-text-muted)] disabled:opacity-50"
         >
-          <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-          {isDrafting ? "Drafting..." : "AI Draft from Activity"}
-        </button>
+          {isDrafting ? "Drafting..." : "Draft from activity"}
+        </Button>
       </div>
 
-      {/* Unannounced activity picker */}
       {unannouncedEvents.length > 0 ? (
         <div className="mt-4">
-          <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--hq-text-muted)]">
-            Unannounced Build Events ({selectedIds.length}/{unannouncedEvents.length} selected)
+          <p className="text-[12px] font-medium text-[var(--hq-text-muted)]">
+            Unannounced build events ({selectedIds.length} of {unannouncedEvents.length} selected)
           </p>
           <div className="mt-2 max-h-36 space-y-1.5 overflow-y-auto pr-1">
             {unannouncedEvents.map((evt) => {
@@ -109,14 +105,14 @@ export function CheckpointComposer({
                   key={evt.id}
                   type="button"
                   onClick={() => toggleEvent(evt.id)}
-                  className="flex w-full items-center gap-2.5 rounded-lg border border-[var(--hq-border-subtle)] bg-[var(--hq-well)] px-3 py-2 text-left text-xs transition hover:border-[var(--hq-border)]"
+                  className="flex w-full items-center gap-2.5 rounded-lg border border-[var(--hq-border-subtle)] bg-[var(--hq-well)] px-3 py-2 text-left text-[12.5px] transition hover:border-[var(--hq-border)]"
                 >
                   {checked ? (
-                    <CheckSquare className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                    <CheckSquare className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
                   ) : (
                     <Square className="h-3.5 w-3.5 shrink-0 text-[var(--hq-text-muted)]" />
                   )}
-                  <span className="rounded border border-[var(--hq-border)] px-1.5 py-0.5 font-mono text-[9px] uppercase text-[var(--hq-text-muted)]">
+                  <span className="rounded-md border border-[var(--hq-border)] bg-[var(--hq-surface)] px-1.5 py-0.5 text-[11px] font-medium capitalize text-[var(--hq-text-secondary)]">
                     {evt.source}
                   </span>
                   <span className="truncate text-[var(--hq-text)]">{evt.title}</span>
@@ -128,101 +124,90 @@ export function CheckpointComposer({
       ) : null}
 
       {draftHint ? (
-        <p className="mt-3 rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs text-amber-500">
+        <p className="mt-3 rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-[12.5px] text-amber-700">
           {draftHint}
         </p>
       ) : null}
 
       {state.error ? (
-        <p className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-400">
+        <p className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[12.5px] text-rose-600">
           {state.error}
         </p>
       ) : null}
 
       {state.ok && state.message ? (
-        <div className="mt-3 space-y-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-400">
+        <div className="mt-3 space-y-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-[12.5px] text-emerald-700">
           <p className="font-medium">{state.message}</p>
           {state.magicUrl ? (
             <a
               href={state.magicUrl}
               className="inline-flex items-center gap-1.5 font-semibold underline underline-offset-4"
             >
-              Open Client Magic Link to test Approve / Request Changes
+              Open client portal link
               <ExternalLink className="h-3.5 w-3.5" />
             </a>
           ) : null}
         </div>
       ) : null}
 
-      <form action={action} className="mt-4 space-y-3.5">
+      <form action={action} className="mt-4 space-y-4">
         <input type="hidden" name="projectId" value={projectId} />
         <input type="hidden" name="includedEventIds" value={JSON.stringify(selectedIds)} />
 
-        <div>
-          <label className="block font-mono text-[10px] uppercase tracking-wider text-[var(--hq-text-muted)]">
-            Checkpoint Title *
-          </label>
-          <input
+        <Field className="w-full">
+          <FieldLabel>Checkpoint title</FieldLabel>
+          <Input
             name="title"
             required
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Checkpoint 02 — Clinician Triage Queue & Staging Preview"
-            className="mt-1 w-full rounded-lg border border-[var(--hq-border)] bg-[var(--hq-canvas)] px-3 py-2 text-xs text-[var(--hq-text)] placeholder:text-[var(--hq-text-muted)] outline-none focus:border-[var(--hq-text-secondary)]"
+            placeholder="Checkpoint 02 — Clinician triage queue & staging preview"
+            className="w-full"
           />
-        </div>
+        </Field>
 
-        <div>
-          <label className="block font-mono text-[10px] uppercase tracking-wider text-[var(--hq-text-muted)]">
-            Client Summary (Markdown) *
-          </label>
-          <textarea
+        <Field className="w-full">
+          <FieldLabel>Client summary</FieldLabel>
+          <Textarea
             name="summaryMd"
             required
             rows={5}
             value={summaryMd}
             onChange={(e) => setSummaryMd(e.target.value)}
             placeholder="- Shipped interactive triage filters&#10;- Connected live Vercel preview&#10;- Ready for your sign-off before next sprint"
-            className="mt-1 w-full rounded-lg border border-[var(--hq-border)] bg-[var(--hq-canvas)] px-3 py-2 font-mono text-xs leading-relaxed text-[var(--hq-text)] placeholder:text-[var(--hq-text-muted)] outline-none focus:border-[var(--hq-text-secondary)]"
+            className="w-full"
           />
-        </div>
+        </Field>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <label className="block font-mono text-[10px] uppercase tracking-wider text-[var(--hq-text-muted)]">
-              Vercel Preview URL
-            </label>
-            <input
+        <div className="grid gap-3.5 sm:grid-cols-2">
+          <Field className="w-full">
+            <FieldLabel>Vercel preview URL</FieldLabel>
+            <Input
               name="previewUrl"
               value={previewUrl}
               onChange={(e) => setPreviewUrl(e.target.value)}
               placeholder="https://project-preview.vercel.app"
-              className="mt-1 w-full rounded-lg border border-[var(--hq-border)] bg-[var(--hq-canvas)] px-3 py-2 font-mono text-xs text-[var(--hq-text)] placeholder:text-[var(--hq-text-muted)] outline-none focus:border-[var(--hq-text-secondary)]"
+              className="w-full"
             />
-          </div>
-          <div>
-            <label className="block font-mono text-[10px] uppercase tracking-wider text-[var(--hq-text-muted)]">
-              Figma Frame / File URL (optional embed)
-            </label>
-            <input
+          </Field>
+
+          <Field className="w-full">
+            <FieldLabel>Figma frame or file URL (optional)</FieldLabel>
+            <Input
               name="figmaEmbedUrl"
               value={figmaEmbedUrl}
               onChange={(e) => setFigmaEmbedUrl(e.target.value)}
               placeholder="https://www.figma.com/design/..."
-              className="mt-1 w-full rounded-lg border border-[var(--hq-border)] bg-[var(--hq-canvas)] px-3 py-2 font-mono text-xs text-[var(--hq-text)] placeholder:text-[var(--hq-text-muted)] outline-none focus:border-[var(--hq-text-secondary)]"
+              className="w-full"
             />
-          </div>
+          </Field>
         </div>
 
         <div className="flex justify-end pt-1">
-          <button
-            type="submit"
-            disabled={isPublishing}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--hq-cta-bg)] px-4 py-2 text-xs font-semibold text-[var(--hq-cta-text)] transition hover:opacity-90 disabled:opacity-50"
-          >
+          <Button type="submit" variant="primary" size="md" disabled={isPublishing}>
             <Send className="h-3.5 w-3.5" />
-            {isPublishing ? "Publishing..." : "Publish Checkpoint & Email Client"}
-          </button>
+            {isPublishing ? "Publishing..." : "Publish checkpoint & email client"}
+          </Button>
         </div>
       </form>
     </section>

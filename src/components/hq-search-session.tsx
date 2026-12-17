@@ -17,7 +17,6 @@ import {
   Mic,
   Plug,
   Plus,
-  Sparkles,
   X,
 } from "lucide-react";
 import {
@@ -98,7 +97,7 @@ export function HqSearchSession({
   };
 
   const quickChips = [
-    { label: "Review proposals", href: "/hq/leads", icon: Sparkles },
+    { label: "Review proposals", href: "/hq/leads", icon: FileText },
     { label: "Client builds", href: "/hq/projects?type=client", icon: FolderKanban },
     { label: "Internal labs", href: "/hq/projects?type=internal", icon: Layers },
     { label: "Client inbox", href: "/hq/comms", icon: Mail },

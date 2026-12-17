@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Sparkles } from "lucide-react";
+import { ArrowRight, CheckCircle2 } from "lucide-react";
 import {
   submitLeadInquiryAction,
   type LeadFormState,
@@ -181,8 +181,7 @@ export function LeadCaptureForm() {
       ) : null}
 
       <div className="flex flex-col items-start justify-between gap-4 border-t border-zinc-100 pt-5 sm:flex-row sm:items-center">
-        <p className="inline-flex items-center gap-1.5 text-xs text-zinc-500">
-          <Sparkles className="h-3.5 w-3.5 text-zinc-700" />
+        <p className="text-xs text-zinc-500">
           Human-reviewed proposal — never auto-quoted blindly.
         </p>
         <button

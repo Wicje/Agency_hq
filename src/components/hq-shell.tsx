@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { motion } from "framer-motion";
 import {
   ArrowUpRight,
   BarChart3,
@@ -15,12 +14,23 @@ import {
   LogOut,
   Mail,
   Moon,
-  Plus,
   Search,
-  Sparkles,
   Sun,
 } from "lucide-react";
+import {
+  DashboardButton,
+  DashboardMenu,
+  DashboardMenuContent,
+  DashboardMenuItem,
+  DashboardMenuLabel,
+  DashboardMenuSeparator,
+  DashboardMenuTrigger,
+  DashboardShell,
+  type DashboardShellNavItem,
+  type DashboardShellNavSection,
+} from "@/components/block/dashboard-shell";
 import { ClientBrandMark, StudioMark } from "@/components/brand-logos";
+import { cn } from "@/lib/utils";
 
 export interface RailClientItem {
   id: string;
@@ -46,17 +56,26 @@ interface HqShellProps {
   children: React.ReactNode;
 }
 
-function getBreadcrumb(pathname: string): { parent?: string; current: string } {
-  if (pathname === "/hq") return { current: "Home" };
-  if (pathname.startsWith("/hq/search")) return { parent: "Home", current: "New session" };
-  if (pathname.startsWith("/hq/calendar")) return { current: "Calendar" };
-  if (pathname.startsWith("/hq/comms")) return { current: "Client Comms" };
-  if (pathname.startsWith("/hq/analytics")) return { current: "Analytics" };
-  if (pathname === "/hq/projects") return { current: "Projects" };
-  if (pathname.startsWith("/hq/projects/")) return { parent: "Projects", current: "Workspace" };
-  if (pathname.startsWith("/hq/leads")) return { current: "Leads & Proposals" };
-  if (pathname.startsWith("/hq/outbox")) return { current: "Email Outbox" };
-  return { current: "HQ" };
+function getPageMeta(pathname: string): { title: string; activeId: string; status?: string } {
+  if (pathname === "/hq") return { title: "Home", activeId: "home" };
+  if (pathname.startsWith("/hq/search")) return { title: "New session", activeId: "search" };
+  if (pathname.startsWith("/hq/calendar")) return { title: "Calendar", activeId: "calendar" };
+  if (pathname.startsWith("/hq/comms")) return { title: "Inbox", activeId: "comms" };
+  if (pathname.startsWith("/hq/analytics")) return { title: "Analytics", activeId: "analytics" };
+  if (pathname === "/hq/projects") return { title: "Projects", activeId: "projects" };
+  if (pathname.startsWith("/hq/projects/")) {
+    const projectId = pathname.slice("/hq/projects/".length).split("/")[0];
+    return { title: "Project workspace", activeId: `client-${projectId}`, status: "Active" };
+  }
+  if (pathname.startsWith("/hq/leads")) return { title: "Leads & proposals", activeId: "leads" };
+  if (pathname.startsWith("/hq/outbox")) return { title: "Outbox", activeId: "outbox" };
+  return { title: "HQ", activeId: "home" };
+}
+
+function makeClientIcon(seed: string) {
+  return function ClientIcon() {
+    return <ClientBrandMark seed={seed} size="sm" />;
+  };
 }
 
 export function HqShell({
@@ -68,6 +87,7 @@ export function HqShell({
 }: HqShellProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const logoutFormRef = useRef<HTMLFormElement>(null);
   const [theme, setTheme] = useState<"light" | "dark">("light");
 
   useEffect(() => {
@@ -94,266 +114,187 @@ export function HqShell({
     window.localStorage.setItem("hq_theme", next);
   };
 
-  const breadcrumb = getBreadcrumb(pathname);
+  const pageMeta = getPageMeta(pathname);
 
-  const navItems = [
-    { href: "/hq", label: "Home", icon: Home, exact: true },
-    { href: "/hq/search", label: "New session", icon: Sparkles, shortcut: "⌘K" },
-    { href: "/hq/calendar", label: "Calendar", icon: Calendar },
-    { href: "/hq/comms", label: "Inbox", icon: Mail },
-    { href: "/hq/projects", label: "Projects", icon: FolderKanban, count: counts.projects },
-    {
-      href: "/hq/leads",
-      label: "Leads & Proposals",
-      icon: Inbox,
-      count: counts.pendingProposals > 0 ? counts.pendingProposals : undefined,
-      highlightCount: counts.pendingProposals > 0,
-    },
-    { href: "/hq/outbox", label: "Outbox", icon: Bell, count: counts.emails },
-    { href: "/hq/analytics", label: "Analytics", icon: BarChart3 },
-  ];
+  const navigation = useMemo<DashboardShellNavSection[]>(() => {
+    const primary: DashboardShellNavItem[] = [
+      { id: "home", label: "Home", icon: Home, href: "/hq" },
+      { id: "search", label: "New session", icon: Search, href: "/hq/search" },
+      { id: "calendar", label: "Calendar", icon: Calendar, href: "/hq/calendar" },
+      { id: "comms", label: "Inbox", icon: Mail, href: "/hq/comms" },
+      { id: "projects", label: "Projects", icon: FolderKanban, href: "/hq/projects", count: counts.projects },
+      {
+        id: "leads",
+        label: "Leads & proposals",
+        icon: Inbox,
+        href: "/hq/leads",
+        count: counts.pendingProposals > 0 ? counts.pendingProposals : undefined,
+      },
+      { id: "outbox", label: "Outbox", icon: Bell, href: "/hq/outbox", count: counts.emails },
+      { id: "analytics", label: "Analytics", icon: BarChart3, href: "/hq/analytics" },
+    ];
+
+    const sections: DashboardShellNavSection[] = [{ id: "workspace", items: primary }];
+
+    if (railClients.length > 0) {
+      sections.push({
+        id: "clients",
+        title: "Clients",
+        items: railClients.map((client) => ({
+          id: `client-${client.id}`,
+          label: client.name,
+          href: `/hq/projects/${client.id}`,
+          icon: makeClientIcon(client.company || client.name),
+        })),
+      });
+    }
+
+    return sections;
+  }, [counts.emails, counts.pendingProposals, counts.projects, railClients]);
+
+  const secondaryNavigation = useMemo<DashboardShellNavItem[]>(
+    () => [
+      {
+        id: "showroom",
+        label: "Public showroom",
+        icon: ArrowUpRight,
+        href: "/",
+      },
+    ],
+    [],
+  );
+
+  const setupPct = Math.round(
+    (counts.setupCompleted / Math.max(1, counts.setupTotal)) * 100,
+  );
+
+  const sidebarFooter = (
+    <div className="rounded-lg border border-(--obsidian-dashboard-shell-border) bg-(--obsidian-dashboard-shell-panel) p-2.5">
+      <div className="flex items-center justify-between text-[11.5px] font-medium text-(--obsidian-dashboard-shell-foreground)">
+        <span>Workspace setup</span>
+        <span className="tabular-nums text-(--obsidian-dashboard-shell-text-subtle)">
+          {counts.setupCompleted}/{counts.setupTotal}
+        </span>
+      </div>
+      <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-(--obsidian-dashboard-shell-muted)">
+        <div
+          className="h-full rounded-full bg-(--obsidian-dashboard-shell-foreground) transition-all duration-300"
+          style={{ width: `${setupPct}%` }}
+        />
+      </div>
+    </div>
+  );
+
+  const headerActions = (
+    <div className="flex items-center gap-1.5">
+      <DashboardButton
+        type="button"
+        variant="secondary"
+        size="sm"
+        onClick={() => router.push("/hq/search")}
+        aria-label="Search workspace"
+      >
+        <Search className="h-3.5 w-3.5" />
+        <span className="hidden sm:inline">Search</span>
+        <kbd className="hidden rounded border border-(--obsidian-dashboard-shell-border) px-1 text-[10px] text-(--obsidian-dashboard-shell-text-subtle) sm:inline">
+          ⌘K
+        </kbd>
+      </DashboardButton>
+
+      <DashboardButton
+        type="button"
+        variant="ghost"
+        size="icon"
+        onClick={toggleTheme}
+        aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
+        title={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
+      >
+        {theme === "light" ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
+      </DashboardButton>
+
+      <DashboardButton
+        type="button"
+        variant="ghost"
+        size="icon"
+        onClick={() => router.push("/hq/outbox")}
+        aria-label="Open outbox"
+        title="Email outbox"
+      >
+        <Bell className="h-3.5 w-3.5" />
+      </DashboardButton>
+
+      <DashboardMenu>
+        <DashboardMenuTrigger asChild>
+          <DashboardButton
+            type="button"
+            variant="secondary"
+            size="sm"
+            aria-label="Account menu"
+          >
+            <span className="flex h-4 w-4 items-center justify-center rounded-full bg-(--obsidian-dashboard-shell-foreground) text-[10px] font-semibold text-(--obsidian-dashboard-shell-background)">
+              {user.name.slice(0, 1).toUpperCase()}
+            </span>
+            <span className="hidden max-w-[120px] truncate sm:inline">{user.name}</span>
+          </DashboardButton>
+        </DashboardMenuTrigger>
+        <DashboardMenuContent align="end" className="min-w-48">
+          <DashboardMenuLabel>{user.email}</DashboardMenuLabel>
+          <DashboardMenuSeparator />
+          <DashboardMenuItem onSelect={() => router.push("/")}>
+            <ArrowUpRight className="h-3.5 w-3.5" />
+            Public showroom
+          </DashboardMenuItem>
+          <DashboardMenuItem onSelect={toggleTheme}>
+            {theme === "light" ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
+            {theme === "light" ? "Dark mode" : "Light mode"}
+          </DashboardMenuItem>
+          <DashboardMenuSeparator />
+          <DashboardMenuItem
+            className="text-(--obsidian-dashboard-shell-danger)"
+            onSelect={() => {
+              logoutFormRef.current?.requestSubmit();
+            }}
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            Sign out
+          </DashboardMenuItem>
+        </DashboardMenuContent>
+      </DashboardMenu>
+    </div>
+  );
 
   return (
     <div
       data-hq-theme={theme}
-      className="hq-theme flex min-h-screen bg-[var(--hq-canvas)] text-[var(--hq-text)] transition-colors duration-200"
+      data-theme={theme}
+      className={cn("hq-theme h-dvh w-full font-sans", theme === "dark" && "dark")}
     >
-      {/* Far-Left Ultra-Slim Client Switcher Rail (48px — @leobenzoni Post 2) */}
-      <aside className="hidden w-12 shrink-0 flex-col items-center justify-between border-r border-[var(--hq-border)] bg-[var(--hq-rail)] py-2.5 lg:flex">
-        <div className="flex flex-col items-center gap-2">
-          <Link
-            href="/hq"
-            title="HQ Home"
-            className={`flex h-7 w-7 items-center justify-center rounded-[7px] transition ${
-              pathname === "/hq"
-                ? "bg-[var(--hq-cta-bg)] text-[var(--hq-cta-text)] shadow-2xs"
-                : "text-[var(--hq-text-secondary)] hover:bg-[var(--hq-pill-active)] hover:text-[var(--hq-text)]"
-            }`}
-          >
-            <Home className="h-3.5 w-3.5" strokeWidth={1.85} />
-          </Link>
-
-          <div className="my-0.5 h-px w-5 bg-[var(--hq-border)]" />
-
-          {railClients.map((client) => {
-            const isActive = pathname === `/hq/projects/${client.id}`;
-            return (
-              <motion.div
-                key={client.id}
-                whileHover={{ scale: 1.08 }}
-                whileTap={{ scale: 0.96 }}
-                transition={{ type: "spring", stiffness: 450, damping: 28 }}
-              >
-                <Link
-                  href={`/hq/projects/${client.id}`}
-                  title={`${client.name} (${client.status})`}
-                  className={`block rounded-[7px] ${
-                    isActive
-                      ? "ring-2 ring-[var(--hq-text)] ring-offset-2 ring-offset-[var(--hq-rail)]"
-                      : "opacity-90 hover:opacity-100"
-                  }`}
-                >
-                  <ClientBrandMark seed={client.company || client.name} size="md" />
-                </Link>
-              </motion.div>
-            );
-          })}
-
-          <Link
-            href="/hq/projects"
-            title="New client project"
-            className="flex h-7 w-7 items-center justify-center rounded-[7px] border border-dashed border-[var(--hq-border)] text-[var(--hq-text-muted)] transition hover:border-[var(--hq-text-secondary)] hover:text-[var(--hq-text)]"
-          >
-            <Plus className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-
-        <div className="flex flex-col items-center gap-2">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            title={theme === "light" ? "Switch to obsidian dark mode" : "Switch to crisp light mode"}
-            className="flex h-7 w-7 items-center justify-center rounded-[7px] text-[var(--hq-text-secondary)] transition hover:bg-[var(--hq-pill-active)] hover:text-[var(--hq-text)]"
-          >
-            {theme === "light" ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
-          </button>
-
-          <form action="/api/auth/logout" method="post">
-            <button
-              type="submit"
-              title={`Signed in as ${user.email} — click to sign out`}
-              className="flex h-7 w-7 items-center justify-center rounded-full bg-teal-500/15 font-mono text-[11px] font-semibold text-teal-700 transition hover:bg-teal-500/25"
-            >
-              {user.name.slice(0, 1).toUpperCase()}
-            </button>
-          </form>
-        </div>
-      </aside>
-
-      {/* Secondary Studio Workspace Sidebar (218px — @leobenzoni Post 2) */}
-      <aside className="hidden w-[218px] shrink-0 flex-col justify-between border-r border-[var(--hq-border)] bg-[var(--hq-sidebar)] lg:flex">
-        <div>
-          <div className="flex h-11 items-center justify-between border-b border-[var(--hq-border)] px-3.5">
-            <Link href="/hq" className="flex min-w-0 items-center gap-2">
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border border-[var(--hq-border)] bg-[var(--hq-surface)] text-[var(--hq-text)]">
-                <StudioMark className="h-3.5 w-3.5" />
-              </span>
-              <span className="truncate text-[13px] font-semibold tracking-[-0.01em] text-[var(--hq-text)]">
-                {brandName}
-              </span>
-            </Link>
-            <div className="flex items-center gap-0.5">
-              <Link
-                href="/hq/outbox"
-                title="Notifications & Outbox"
-                className="relative flex h-6 w-6 items-center justify-center rounded-md text-[var(--hq-text-muted)] transition hover:bg-[var(--hq-pill-active)] hover:text-[var(--hq-text)]"
-              >
-                <Bell className="h-3.5 w-3.5" strokeWidth={1.6} />
-                {counts.pendingProposals > 0 ? (
-                  <span className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-amber-500" />
-                ) : null}
-              </Link>
-              <Link
-                href="/hq/search"
-                title="Search & New Session (⌘K)"
-                className="flex h-6 w-6 items-center justify-center rounded-md text-[var(--hq-text-muted)] transition hover:bg-[var(--hq-pill-active)] hover:text-[var(--hq-text)]"
-              >
-                <Search className="h-3.5 w-3.5" strokeWidth={1.6} />
-              </Link>
-            </div>
-          </div>
-
-          <nav className="space-y-0.5 p-2">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = item.exact
-                ? pathname === item.href
-                : pathname === item.href || pathname.startsWith(`${item.href}/`);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`relative flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition ${
-                    isActive
-                      ? "text-[var(--hq-text)]"
-                      : "text-[var(--hq-text-secondary)] hover:text-[var(--hq-text)]"
-                  }`}
-                >
-                  {isActive ? (
-                    <motion.span
-                      layoutId="hq-nav-pill"
-                      transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                      className="absolute inset-0 rounded-lg bg-[var(--hq-pill-active)]"
-                    />
-                  ) : null}
-                  <span className="relative z-10 flex items-center gap-2.5">
-                    <Icon className="h-3.5 w-3.5 opacity-80" strokeWidth={1.65} />
-                    {item.label}
-                  </span>
-                  {item.shortcut ? (
-                    <span className="relative z-10 font-mono text-[10px] text-[var(--hq-text-muted)]">
-                      {item.shortcut}
-                    </span>
-                  ) : item.count !== undefined ? (
-                    <span
-                      className={`relative z-10 font-mono text-[11px] ${
-                        item.highlightCount
-                          ? "rounded-full bg-amber-500/15 px-1.5 text-amber-600"
-                          : "text-[var(--hq-text-muted)]"
-                      }`}
-                    >
-                      {item.count}
-                    </span>
-                  ) : null}
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
-
-        <div className="space-y-1.5 p-2.5">
-          <Link
-            href="/"
-            className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs text-[var(--hq-text-muted)] transition hover:bg-[var(--hq-pill-active)] hover:text-[var(--hq-text)]"
-          >
-            <span>Public Showroom</span>
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </Link>
-
-          <Link
-            href="/hq/search"
-            className="flex items-center justify-between rounded-xl border border-[var(--hq-border)] bg-[var(--hq-surface)] px-3 py-2 text-xs shadow-2xs transition hover:border-[var(--hq-text-muted)]"
-          >
-            <span className="flex items-center gap-2 font-medium text-[var(--hq-text)]">
-              <span className="h-2.5 w-2.5 rounded-full border-[1.5px] border-[var(--hq-text-muted)]" />
-              Getting started
+      <form ref={logoutFormRef} action="/api/auth/logout" method="post" className="hidden" />
+      <DashboardShell
+        brand={{
+          name: brandName,
+          description: "Agency OS",
+          logo: (
+            <span className="flex h-6 w-6 items-center justify-center rounded-md border border-(--obsidian-dashboard-shell-border) bg-(--obsidian-dashboard-shell-panel) text-(--obsidian-dashboard-shell-foreground)">
+              <StudioMark className="h-3.5 w-3.5" />
             </span>
-            <span className="font-mono text-[11px] text-[var(--hq-text-muted)]">
-              {counts.setupCompleted} of {counts.setupTotal}
-            </span>
-          </Link>
-        </div>
-      </aside>
-
-      {/* Main Content Area */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-11 items-center justify-between border-b border-[var(--hq-border)] bg-[var(--hq-canvas)]/95 px-5 backdrop-blur-xs">
-          <div className="flex items-center gap-2 text-[13px]">
-            {breadcrumb.parent ? (
-              <>
-                <span className="text-[var(--hq-text-muted)]">{breadcrumb.parent}</span>
-                <span className="text-[var(--hq-text-muted)]">/</span>
-              </>
-            ) : null}
-            <span className="font-medium text-[var(--hq-text)]">{breadcrumb.current}</span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Link
-              href="/hq/search"
-              className="hidden items-center gap-2 rounded-lg border border-[var(--hq-border)] bg-[var(--hq-surface)] px-2.5 py-1 text-xs text-[var(--hq-text-muted)] shadow-2xs transition hover:border-[var(--hq-text-muted)] hover:text-[var(--hq-text)] sm:inline-flex"
-            >
-              <Search className="h-3 w-3" />
-              <span>Search or start a session...</span>
-              <kbd className="rounded border border-[var(--hq-border)] bg-[var(--hq-well)] px-1 font-mono text-[10px]">
-                ⌘K
-              </kbd>
-            </Link>
-
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className="flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--hq-border)] text-[var(--hq-text-secondary)] lg:hidden"
-              title="Toggle theme"
-            >
-              {theme === "light" ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
-            </button>
-
-            <form action="/api/auth/logout" method="post" className="lg:hidden">
-              <button
-                type="submit"
-                className="flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--hq-border)] text-[var(--hq-text-secondary)]"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-              </button>
-            </form>
-          </div>
-        </header>
-
-        <nav className="flex items-center gap-1.5 overflow-x-auto border-b border-[var(--hq-border)] bg-[var(--hq-sidebar)] px-4 py-2 text-xs lg:hidden">
-          {navItems.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="shrink-0 rounded-md px-2.5 py-1 font-medium text-[var(--hq-text-secondary)] hover:bg-[var(--hq-pill-active)] hover:text-[var(--hq-text)]"
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-
-        <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-7 md:px-10">{children}</main>
-      </div>
+          ),
+        }}
+        navigation={navigation}
+        secondaryNavigation={secondaryNavigation}
+        sidebarFooter={sidebarFooter}
+        activeItemId={pageMeta.activeId}
+        title={pageMeta.title}
+        status={pageMeta.status}
+        statusTone="success"
+        headerActions={headerActions}
+        linkComponent={Link}
+        defaultSidebarWidth={232}
+        minSidebarWidth={196}
+        maxSidebarWidth={320}
+      >
+        <div className="mx-auto w-full max-w-[1160px] pb-12">{children}</div>
+      </DashboardShell>
     </div>
   );
 }
