@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { Activity, BarChart3, CheckCircle2, Globe, Users } from "lucide-react";
+import { AnalyticsStudioClient } from "@/components/analytics-studio-client";
 import { getAgencyAnalytics } from "@/lib/agency-scale";
 import { requireAdmin } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 export default async function HqAnalyticsPage() {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const data = await getAgencyAnalytics();
+  const brandName = process.env.NEXT_PUBLIC_BRAND_NAME || "Agency HQ";
 
   const funnelStages = [
     { label: "Lead", count: data.funnel.lead, color: "bg-amber-500" },
@@ -93,6 +95,18 @@ export default async function HqAnalyticsPage() {
           </p>
         </div>
       </div>
+
+      {/* Interactive Fabric Kit Chart, Globe & Woven Studio ID Card */}
+      <AnalyticsStudioClient
+        founderName={admin.name}
+        brandName={brandName}
+        communicationHealthPct={data.communication.communicationHealthPct}
+        winRatePct={data.proposals.winRatePct}
+        funnelLabels={funnelStages.map((s) => s.label)}
+        funnelCounts={funnelStages.map((s) => s.count)}
+        totalCheckpoints={data.communication.publishedCheckpoints}
+        approvedCheckpoints={data.communication.approvedCheckpoints}
+      />
 
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Pipeline Funnel */}

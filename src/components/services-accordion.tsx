@@ -1,9 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, Check, Minus, Plus } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import {
   FigmaLogo,
   GitHubLogo,
@@ -15,6 +13,8 @@ import {
   SupabaseLogo,
   VercelLogo,
 } from "@/components/brand-logos";
+import { Accordion, AccordionItem } from "@/components/fabricui/accordion";
+import { CardStack } from "@/components/fabricui/card-stack";
 
 const SERVICES_LIST = [
   {
@@ -76,102 +76,118 @@ const SERVICES_LIST = [
   },
 ] as const;
 
+const STUDIO_CARDS = [
+  {
+    eyebrow: "Build in the loop",
+    title: "Zero-friction client checkpoints",
+    body: "Every GitHub PR and Vercel preview is synthesized into a calm client update with one-click Approve or Request Changes.",
+  },
+  {
+    eyebrow: "Passwordless Portal",
+    title: "Magic links, never forgotten passwords",
+    body: "Clients review proposals, sign directly on the page, and track live milestones from one clean link.",
+  },
+  {
+    eyebrow: "Connected Stack",
+    title: "GitHub, Vercel, Figma & Notion unified",
+    body: "No duplicate project trackers — your agency OS reads directly from the engineering tools you ship in every day.",
+  },
+] as const;
+
 export function ServicesAccordion() {
-  const [openIdx, setOpenIdx] = useState<number>(0);
-
   return (
-    <div className="divide-y divide-[rgb(3_17_28_/_0.10)] border-y border-[rgb(3_17_28_/_0.10)]">
-      {SERVICES_LIST.map((service, idx) => {
-        const isOpen = openIdx === idx;
-        return (
-          <div key={service.num} className="py-6 md:py-8">
-            <button
-              type="button"
-              onClick={() => setOpenIdx(isOpen ? -1 : idx)}
-              className="group flex w-full items-center justify-between gap-6 text-left"
+    <div data-theme="light" className="grid gap-10 lg:grid-cols-12 lg:items-start">
+      <div className="lg:col-span-7">
+        <Accordion defaultValue={0}>
+          {SERVICES_LIST.map((service) => (
+            <AccordionItem
+              key={service.num}
+              title={
+                <span className="flex items-baseline gap-4">
+                  <span className="text-sm font-medium tabular-nums text-[rgb(3_17_28_/_0.4)]">
+                    {service.num}
+                  </span>
+                  <span className="text-lg font-semibold tracking-[-0.015em] text-[#03111c]">
+                    {service.title}
+                  </span>
+                </span>
+              }
             >
-              <div className="flex items-baseline gap-6 md:gap-10">
-                <span className="font-mono text-xl font-medium tracking-tight text-[rgb(3_17_28_/_0.35)] md:text-2xl">
-                  {service.num}
-                </span>
-                <span className="text-2xl font-semibold tracking-[-0.02em] text-[#03111c] transition group-hover:text-[#0561ff] md:text-3xl">
-                  {service.title}
-                </span>
-              </div>
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[4px] border border-[rgb(3_17_28_/_0.12)] text-[#0561ff] transition group-hover:border-[#0561ff]">
-                {isOpen ? <Minus className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-              </span>
-            </button>
+              <div className="space-y-4 pt-2 pb-1">
+                <p className="text-[14px] leading-relaxed text-[rgb(3_17_28_/_0.72)]">
+                  {service.summary}
+                </p>
 
-            <AnimatePresence initial={false}>
-              {isOpen ? (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                  className="overflow-hidden"
-                >
-                  <div className="mt-7 grid gap-8 md:grid-cols-12 md:pl-16">
-                    <div className="flex flex-col justify-between border border-[rgb(3_17_28_/_0.10)] bg-[#fafafa] p-6 md:col-span-5">
-                      <div>
-                        <p className="font-mono text-[11px] uppercase tracking-wider text-[rgb(3_17_28_/_0.52)]">
-                          {service.deliverableTitle}
-                        </p>
-                        <div className="mt-5 grid grid-cols-2 gap-2.5">
-                          {service.logos.map((tool) => (
-                            <div
-                              key={tool.label}
-                              className="flex items-center gap-2.5 border border-[rgb(3_17_28_/_0.08)] bg-white px-3 py-2.5"
-                            >
-                              {tool.icon}
-                              <span className="text-xs font-medium text-[#03111c]">
-                                {tool.label}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                      <p className="mt-6 border-t border-[rgb(3_17_28_/_0.08)] pt-4 font-mono text-xs font-medium text-[#03111c]">
-                        {service.deliverableMetric}
-                      </p>
-                    </div>
+                <ul className="space-y-2">
+                  {service.bullets.map((bullet) => (
+                    <li
+                      key={bullet}
+                      className="flex items-start gap-2.5 text-[13.5px] text-[rgb(3_17_28_/_0.78)]"
+                    >
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#0561ff]" />
+                      <span>{bullet}</span>
+                    </li>
+                  ))}
+                </ul>
 
-                    <div className="flex flex-col justify-between md:col-span-7">
-                      <div>
-                        <p className="text-base leading-relaxed text-[rgb(3_17_28_/_0.75)]">
-                          {service.summary}
-                        </p>
-                        <ul className="mt-5 space-y-2.5">
-                          {service.bullets.map((b) => (
-                            <li
-                              key={b}
-                              className="flex items-start gap-2.5 text-sm text-[rgb(3_17_28_/_0.78)]"
-                            >
-                              <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#0561ff]" />
-                              {b}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-
-                      <div className="mt-7">
-                        <Link
-                          href="/inquire"
-                          className="inline-flex items-center gap-1.5 border-b-2 border-[#03111c] pb-0.5 text-sm font-semibold text-[#03111c] transition hover:border-[#0561ff] hover:text-[#0561ff]"
-                        >
-                          Start a {service.title.toLowerCase()} brief
-                          <ArrowRight className="h-3.5 w-3.5" />
-                        </Link>
-                      </div>
-                    </div>
+                <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[rgb(3_17_28_/_0.08)] pt-4">
+                  <div className="flex items-center gap-3">
+                    {service.logos.map((logo) => (
+                      <span
+                        key={logo.label}
+                        className="inline-flex items-center gap-1.5 rounded-md border border-[rgb(3_17_28_/_0.1)] bg-white px-2.5 py-1 text-[11.5px] font-medium text-[#03111c]"
+                      >
+                        {logo.icon}
+                        {logo.label}
+                      </span>
+                    ))}
                   </div>
-                </motion.div>
-              ) : null}
-            </AnimatePresence>
-          </div>
-        );
-      })}
+
+                  <Link
+                    href="/inquire"
+                    className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#0561ff] hover:underline"
+                  >
+                    Start a build
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+              </div>
+            </AccordionItem>
+          ))}
+        </Accordion>
+      </div>
+
+      {/* Interactive Fabric Kit CardStack */}
+      <div className="flex flex-col items-center lg:col-span-5">
+        <p className="mb-4 text-[12px] font-medium text-[rgb(3_17_28_/_0.5)]">
+          Drag or flick cards to explore how we work
+        </p>
+        <CardStack label="Studio workflow cards" className="w-full max-w-[340px]">
+          {STUDIO_CARDS.map((card) => (
+            <div
+              key={card.title}
+              className="flex h-full flex-col justify-between rounded-2xl border border-[rgb(3_17_28_/_0.1)] bg-white p-6 shadow-sm"
+            >
+              <div>
+                <p className="text-[11.5px] font-medium text-[#0561ff]">{card.eyebrow}</p>
+                <h3 className="mt-2 text-[18px] font-semibold tracking-[-0.02em] text-[#03111c]">
+                  {card.title}
+                </h3>
+                <p className="mt-2.5 text-[13.5px] leading-relaxed text-[rgb(3_17_28_/_0.72)]">
+                  {card.body}
+                </p>
+              </div>
+              <Link
+                href="/inquire"
+                className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#03111c] hover:text-[#0561ff]"
+              >
+                Book a discovery build
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          ))}
+        </CardStack>
+      </div>
     </div>
   );
 }

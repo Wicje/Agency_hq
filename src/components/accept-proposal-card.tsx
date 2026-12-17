@@ -1,11 +1,14 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { CheckCircle2, ExternalLink, FileCheck2 } from "lucide-react";
 import {
   acceptProposalPortalAction,
   type PortalActionState,
 } from "@/app/(portal)/portal/[slug]/actions";
+import { Button } from "@/components/fabricui/button";
+import { Field, FieldLabel, Input } from "@/components/fabricui/input";
+import { Signature } from "@/components/fabricui/signature";
 import { MarkdownLite, ProposalStatusBadge } from "@/components/ui";
 import type { Proposal } from "@/db/schema";
 import { formatDate } from "@/lib/utils";
@@ -21,7 +24,9 @@ export function AcceptProposalCard({
   projectSlug: string;
   defaultSignerName: string;
 }) {
+  const formRef = useRef<HTMLFormElement>(null);
   const [signerName, setSignerName] = useState(defaultSignerName);
+  const [hasSigned, setHasSigned] = useState(false);
   const [state, action, isPending] = useActionState(acceptProposalPortalAction, initialState);
 
   const isAccepted = proposal.status === "accepted" || state.ok;
@@ -123,40 +128,57 @@ export function AcceptProposalCard({
           </div>
         ) : proposal.status === "sent" ? (
           <form
+            ref={formRef}
             action={action}
-            className="space-y-4 rounded-2xl border border-zinc-900/15 bg-zinc-950 p-6 text-white"
+            data-theme="light"
+            className="space-y-4 rounded-2xl border border-zinc-200 bg-zinc-50/80 p-6 text-zinc-950"
           >
             <input type="hidden" name="proposalId" value={proposal.id} />
             <input type="hidden" name="projectSlug" value={projectSlug} />
 
             <div>
               <h3 className="text-base font-semibold">Ready to kick off?</h3>
-              <p className="mt-1 text-xs text-zinc-400">
-                Type your full name below to accept this proposal. Acceptance immediately moves the
-                project into Onboarding and unlocks your kickoff checklist.
+              <p className="mt-1 text-xs text-zinc-600">
+                Enter your full name and sign below to accept this proposal. Acceptance immediately
+                moves the project into Onboarding and unlocks your kickoff checklist.
               </p>
             </div>
 
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <input
+            <Field className="w-full">
+              <FieldLabel>Full name</FieldLabel>
+              <Input
                 name="signerName"
                 value={signerName}
                 onChange={(e) => setSignerName(e.target.value)}
                 required
                 placeholder="Type your full name to sign"
-                className="flex-1 rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 outline-none focus:border-white"
+                className="w-full"
               />
-              <button
-                type="submit"
-                disabled={isPending}
-                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-zinc-200 disabled:opacity-50"
-              >
-                <CheckCircle2 className="h-4 w-4" />
-                {isPending ? "Confirming..." : "Accept Proposal & Start Onboarding"}
-              </button>
-            </div>
+            </Field>
 
-            {state.error ? <p className="text-xs text-rose-300">{state.error}</p> : null}
+            <Signature
+              label="Sign to accept proposal"
+              name={signerName || "Client signatory"}
+              caption={`${proposal.priceDisplay} · ${proposal.timelineDisplay}`}
+              submitLabel={isPending ? "Confirming..." : "Accept proposal & start onboarding"}
+              onChange={(signed) => setHasSigned(signed)}
+              onSubmit={() => {
+                if (signerName.trim()) {
+                  formRef.current?.requestSubmit();
+                }
+              }}
+            />
+
+            {!hasSigned ? (
+              <div className="flex justify-end">
+                <Button type="submit" variant="ghost" size="sm" disabled={isPending}>
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  {isPending ? "Confirming..." : "Or accept with typed name"}
+                </Button>
+              </div>
+            ) : null}
+
+            {state.error ? <p className="text-xs text-rose-600">{state.error}</p> : null}
           </form>
         ) : null}
       </div>

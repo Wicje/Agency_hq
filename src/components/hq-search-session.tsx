@@ -26,10 +26,10 @@ import {
   GoogleCalendarLogo,
   GoogleMeetLogo,
   NotionLogo,
-  StudioMark,
   SupabaseLogo,
   VercelLogo,
 } from "@/components/brand-logos";
+import { Drape } from "@/components/fabricui/drape";
 
 export interface SearchableItem {
   id: string;
@@ -112,16 +112,15 @@ export function HqSearchSession({
         transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
         className="my-auto space-y-5"
       >
-        {/* Centered 8-Spoke Radial Mark + Editorial Instrument Serif Headline (@adriankuleszo) */}
+        {/* Centered Fabric Kit Drape AI Orb + Editorial Headline */}
         <div className="text-center">
-          <motion.div
-            initial={{ rotate: -20, opacity: 0 }}
-            animate={{ rotate: 0, opacity: 1 }}
-            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="mx-auto mb-3.5 flex h-9 w-9 items-center justify-center text-[var(--hq-text)]"
-          >
-            <StudioMark className="h-7 w-7" />
-          </motion.div>
+          <div className="mx-auto mb-3.5 flex items-center justify-center text-[var(--hq-text)]">
+            <Drape
+              state={query.trim().length > 0 ? "searching" : "idle"}
+              size={56}
+              label={query.trim().length > 0 ? "Searching workspace" : "Studio ready"}
+            />
+          </div>
           <h1 className="font-editorial text-[36px] font-normal leading-[1.12] tracking-[-0.015em] text-[var(--hq-text)] sm:text-[42px]">
             What are we making today, {firstName}?
           </h1>

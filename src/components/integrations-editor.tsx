@@ -16,6 +16,7 @@ import {
 } from "@/components/brand-logos";
 import { Button } from "@/components/fabricui/button";
 import { Field, FieldLabel, Input } from "@/components/fabricui/input";
+import { SecretReveal } from "@/components/fabricui/secret-reveal";
 import { toFigmaEmbedUrl } from "@/lib/figma";
 
 const initialState: ActionFeedback = {};
@@ -235,6 +236,34 @@ export function IntegrationsEditor({
           />
         </div>
       ) : null}
+
+      {/* Webhook Endpoint Secret Reveal (Fabric Kit Veil) */}
+      <div className="rounded-xl border border-[var(--hq-border)] bg-[var(--hq-surface)] p-5">
+        <h3 className="text-[13.5px] font-semibold text-[var(--hq-text)]">
+          Webhook endpoints &amp; secret
+        </h3>
+        <p className="mt-0.5 text-[12.5px] text-[var(--hq-text-muted)]">
+          Drag or click the knit veil to reveal your project&apos;s HMAC webhook target paths.
+        </p>
+        <div className="mt-3">
+          <SecretReveal label="Reveal webhook endpoints">
+            <div className="space-y-2 rounded-lg border border-[var(--hq-border-subtle)] bg-[var(--hq-well)] p-3.5 text-[12.5px]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[var(--hq-text-muted)]">GitHub webhook</span>
+                <span data-veil-cell className="font-medium text-[var(--hq-text)]">
+                  /api/webhooks/github?project={projectId}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[var(--hq-text-muted)]">Vercel webhook</span>
+                <span data-veil-cell className="font-medium text-[var(--hq-text)]">
+                  /api/webhooks/vercel?project={projectId}
+                </span>
+              </div>
+            </div>
+          </SecretReveal>
+        </div>
+      </div>
 
       {/* Webhook Simulator */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[var(--hq-border)] bg-[var(--hq-surface)] p-5">

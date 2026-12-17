@@ -1,15 +1,17 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
-import { CheckSquare, ExternalLink, Send, Square } from "lucide-react";
+import { useActionState, useEffect, useState, useTransition } from "react";
+import { ExternalLink, Send } from "lucide-react";
 import {
   draftCheckpointAction,
   publishCheckpointAction,
   type ActionFeedback,
 } from "@/app/(hq)/hq/actions";
 import { Button } from "@/components/fabricui/button";
+import { Checkbox } from "@/components/fabricui/checkbox";
 import { Field, FieldLabel, Input } from "@/components/fabricui/input";
 import { Textarea } from "@/components/fabricui/textarea";
+import { toast } from "@/components/fabricui/toast";
 import type { ActivityEvent } from "@/db/schema";
 
 const initialFeedback: ActionFeedback = {};
@@ -39,6 +41,11 @@ export function CheckpointComposer({
     publishCheckpointAction,
     initialFeedback,
   );
+
+  useEffect(() => {
+    if (state.ok && state.message) toast.success(state.message);
+    if (state.error) toast.error(state.error);
+  }, [state]);
 
   const toggleEvent = (id: string) => {
     setSelectedIds((prev) =>
@@ -101,22 +108,20 @@ export function CheckpointComposer({
             {unannouncedEvents.map((evt) => {
               const checked = selectedIds.includes(evt.id);
               return (
-                <button
+                <label
                   key={evt.id}
-                  type="button"
-                  onClick={() => toggleEvent(evt.id)}
-                  className="flex w-full items-center gap-2.5 rounded-lg border border-[var(--hq-border-subtle)] bg-[var(--hq-well)] px-3 py-2 text-left text-[12.5px] transition hover:border-[var(--hq-border)]"
+                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg border border-[var(--hq-border-subtle)] bg-[var(--hq-well)] px-3 py-2 text-left text-[12.5px] transition hover:border-[var(--hq-border)]"
                 >
-                  {checked ? (
-                    <CheckSquare className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                  ) : (
-                    <Square className="h-3.5 w-3.5 shrink-0 text-[var(--hq-text-muted)]" />
-                  )}
+                  <Checkbox
+                    size="sm"
+                    checked={checked}
+                    onCheckedChange={() => toggleEvent(evt.id)}
+                  />
                   <span className="rounded-md border border-[var(--hq-border)] bg-[var(--hq-surface)] px-1.5 py-0.5 text-[11px] font-medium capitalize text-[var(--hq-text-secondary)]">
                     {evt.source}
                   </span>
                   <span className="truncate text-[var(--hq-text)]">{evt.title}</span>
-                </button>
+                </label>
               );
             })}
           </div>

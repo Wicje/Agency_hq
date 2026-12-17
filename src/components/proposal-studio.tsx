@@ -16,6 +16,7 @@ import {
 } from "@/app/(hq)/hq/actions";
 import { Button } from "@/components/fabricui/button";
 import { Field, FieldLabel, Input } from "@/components/fabricui/input";
+import { SortableList } from "@/components/fabricui/sortable";
 import { Textarea } from "@/components/fabricui/textarea";
 import { ProposalStatusBadge } from "@/components/ui";
 import type { Proposal } from "@/db/schema";
@@ -221,6 +222,36 @@ export function ProposalStudio({
               </Button>
             ) : null}
           </div>
+
+          {!isLocked && milestones.length > 1 ? (
+            <div className="space-y-1.5">
+              <p className="text-[11.5px] text-[var(--hq-text-muted)]">
+                Drag milestones to reorder delivery sequence:
+              </p>
+              <SortableList
+                key={milestones.map((m) => m.title).join("|")}
+                items={milestones.map((m) => ({
+                  title: m.title || "Untitled milestone",
+                  meta: m.duration,
+                }))}
+                onOrderChange={(nextOrder) => {
+                  setMilestones((prev) => {
+                    const reordered: ProposalMilestone[] = [];
+                    const remaining = [...prev];
+                    for (const item of nextOrder) {
+                      const idx = remaining.findIndex(
+                        (m) => (m.title || "Untitled milestone") === item.title,
+                      );
+                      if (idx >= 0) {
+                        reordered.push(remaining.splice(idx, 1)[0]);
+                      }
+                    }
+                    return [...reordered, ...remaining];
+                  });
+                }}
+              />
+            </div>
+          ) : null}
 
           <div className="space-y-2.5">
             {milestones.map((m, index) => (

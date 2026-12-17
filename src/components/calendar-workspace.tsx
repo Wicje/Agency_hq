@@ -1,25 +1,32 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { CalendarPlus, Clock, ExternalLink, MapPin, Trash2 } from "lucide-react";
-import { Button } from "@/components/fabricui/button";
-import { Field, FieldLabel, Input } from "@/components/fabricui/input";
-import { Textarea } from "@/components/fabricui/textarea";
-import { GoogleCalendarLogo, GoogleMeetLogo } from "@/components/brand-logos";
+import { CalendarPlus, Clock, ExternalLink, MapPin } from "lucide-react";
 import {
   createCalendarEventAction,
   deleteCalendarEventAction,
   rescheduleCalendarEventAction,
   type ActionFeedback,
 } from "@/app/(hq)/hq/actions";
+import { GoogleCalendarLogo, GoogleMeetLogo } from "@/components/brand-logos";
+import { Button } from "@/components/fabricui/button";
+import { Calendar, type DateRange } from "@/components/fabricui/calendar";
+import { Combobox, avatarLead, type ComboboxOption } from "@/components/fabricui/combobox";
+import { DatePicker } from "@/components/fabricui/date-picker";
+import { HoldButton } from "@/components/fabricui/hold-to-delete";
+import { Field, FieldLabel, Input } from "@/components/fabricui/input";
+import { Textarea } from "@/components/fabricui/textarea";
+import { toast } from "@/components/fabricui/toast";
 import type { UnifiedCalendarEvent } from "@/lib/integrations/calendar";
 
 const initialState: ActionFeedback = {};
 
-function toLocalDateTimeInput(date: Date): string {
+function toIsoOnDate(date: Date, timeHHMM: string): string {
+  const [h, m] = timeHHMM.split(":").map((n) => Number(n) || 0);
+  const d = new Date(date.getFullYear(), date.getMonth(), date.getDate(), h, m, 0, 0);
   const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 function formatTimeRange(startIso: string, endIso: string): string {
@@ -37,6 +44,23 @@ function formatDayHeading(iso: string): string {
   }).format(new Date(iso));
 }
 
+function DeleteEventHoldButton({ eventId, title }: { eventId: string; title: string }) {
+  const formRef = useRef<HTMLFormElement>(null);
+  return (
+    <form ref={formRef} action={deleteCalendarEventAction}>
+      <input type="hidden" name="eventId" value={eventId} />
+      <HoldButton
+        label="Hold to delete"
+        doneLabel="Deleted"
+        onConfirm={() => {
+          toast.info(`Removing "${title}"…`);
+          formRef.current?.requestSubmit();
+        }}
+      />
+    </form>
+  );
+}
+
 export function CalendarWorkspace({
   events,
   projectOptions,
@@ -44,18 +68,40 @@ export function CalendarWorkspace({
   events: UnifiedCalendarEvent[];
   projectOptions: Array<{ id: string; name: string; clientEmail: string | null }>;
 }) {
-  const defaultStart = new Date(Date.now() + 60 * 60 * 1000);
-  defaultStart.setMinutes(0, 0, 0);
-  const defaultEnd = new Date(defaultStart.getTime() + 45 * 60 * 1000);
-
-  const [selectedProjectId, setSelectedProjectId] = useState("");
+  const [filterRange, setFilterRange] = useState<DateRange | null>(null);
+  const [pickedDate, setPickedDate] = useState<Date>(() => new Date());
+  const [startTime, setStartTime] = useState("10:00");
+  const [endTime, setEndTime] = useState("10:45");
+  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [attendees, setAttendees] = useState("");
   const [state, createAction, isCreating] = useActionState(
     createCalendarEventAction,
     initialState,
   );
 
+  useEffect(() => {
+    if (state.ok && state.message) toast.success(state.message);
+    if (state.error) toast.error(state.error);
+  }, [state]);
+
+  const comboboxOptions = useMemo<ComboboxOption[]>(
+    () => [
+      { value: "__none__", label: "None / Personal block", meta: "Internal" },
+      ...projectOptions.map((p) => ({
+        value: p.id,
+        label: p.name,
+        meta: p.clientEmail || "Studio",
+        lead: avatarLead(p.name, { weave: true }),
+      })),
+    ],
+    [projectOptions],
+  );
+
   const handleProjectChange = (pid: string) => {
+    if (pid === "__none__") {
+      setSelectedProjectId(null);
+      return;
+    }
     setSelectedProjectId(pid);
     const match = projectOptions.find((p) => p.id === pid);
     if (match?.clientEmail && !attendees.includes(match.clientEmail)) {
@@ -63,9 +109,32 @@ export function CalendarWorkspace({
     }
   };
 
-  // Group events by calendar day
+  const visibleEvents = useMemo(() => {
+    if (!filterRange) return events;
+    const startMs = new Date(
+      filterRange.start.getFullYear(),
+      filterRange.start.getMonth(),
+      filterRange.start.getDate(),
+      0,
+      0,
+      0,
+    ).getTime();
+    const endMs = new Date(
+      filterRange.end.getFullYear(),
+      filterRange.end.getMonth(),
+      filterRange.end.getDate(),
+      23,
+      59,
+      59,
+    ).getTime();
+    return events.filter((evt) => {
+      const t = new Date(evt.startAt).getTime();
+      return t >= startMs && t <= endMs;
+    });
+  }, [events, filterRange]);
+
   const grouped = new Map<string, UnifiedCalendarEvent[]>();
-  for (const evt of events) {
+  for (const evt of visibleEvents) {
     const dayKey = formatDayHeading(evt.startAt);
     const list = grouped.get(dayKey) ?? [];
     list.push(evt);
@@ -73,14 +142,34 @@ export function CalendarWorkspace({
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-12">
-      {/* Left 7 cols: Agenda */}
+    <div className="grid gap-6 font-sans lg:grid-cols-12">
+      {/* Left 7 cols: Range Calendar Filter + Agenda */}
       <div className="space-y-5 lg:col-span-7">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--hq-border)] bg-[var(--hq-surface)] p-4">
+          <div className="flex items-center gap-2.5">
+            <GoogleCalendarLogo className="h-4 w-4 shrink-0" />
+            <span className="text-[13px] font-medium text-[var(--hq-text)]">
+              Filter schedule range
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Calendar
+              mode="range"
+              value={filterRange ?? undefined}
+              onValueChange={(range) => setFilterRange(range)}
+              panelLabel="Filter calendar range"
+            />
+            {filterRange ? (
+              <Button type="button" variant="ghost" size="sm" onClick={() => setFilterRange(null)}>
+                Clear
+              </Button>
+            ) : null}
+          </div>
+        </div>
+
         {Array.from(grouped.entries()).map(([day, dayEvents]) => (
           <section key={day} className="space-y-2.5">
-            <h2 className="font-mono text-[11px] font-medium uppercase tracking-widest text-[var(--hq-text-muted)]">
-              {day}
-            </h2>
+            <h2 className="text-[12px] font-medium text-[var(--hq-text-muted)]">{day}</h2>
             <div className="space-y-2.5">
               {dayEvents.map((evt) => {
                 const startMs = new Date(evt.startAt).getTime();
@@ -98,30 +187,30 @@ export function CalendarWorkspace({
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-sm font-semibold text-[var(--hq-text)]">
+                          <h3 className="text-[13.5px] font-semibold text-[var(--hq-text)]">
                             {evt.title}
                           </h3>
                           {evt.matchedProject ? (
                             <Link
                               href={`/hq/projects/${evt.matchedProject.id}`}
-                              className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-medium text-emerald-400 hover:bg-emerald-500/20"
+                              className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 hover:bg-emerald-500/20"
                             >
                               {evt.matchedProject.name}
                             </Link>
                           ) : null}
                         </div>
 
-                        <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-[var(--hq-text-secondary)]">
-                          <span className="inline-flex items-center gap-1 font-mono text-[11px]">
-                            <Clock className="h-3 w-3 text-[var(--hq-text-muted)]" />
+                        <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[12px] text-[var(--hq-text-secondary)]">
+                          <span className="inline-flex items-center gap-1 tabular-nums">
+                            <Clock className="h-3.5 w-3.5 text-[var(--hq-text-muted)]" />
                             {formatTimeRange(evt.startAt, evt.endAt)}
                           </span>
                           {evt.location ? (
-                            <span className="inline-flex items-center gap-1.5 text-[11px]">
+                            <span className="inline-flex items-center gap-1.5">
                               {evt.location.toLowerCase().includes("meet") ? (
                                 <GoogleMeetLogo className="h-3.5 w-3.5" />
                               ) : (
-                                <MapPin className="h-3 w-3 text-[var(--hq-text-muted)]" />
+                                <MapPin className="h-3.5 w-3.5 text-[var(--hq-text-muted)]" />
                               )}
                               {evt.location}
                             </span>
@@ -129,13 +218,13 @@ export function CalendarWorkspace({
                         </div>
 
                         {evt.description ? (
-                          <p className="mt-2 text-xs text-[var(--hq-text-muted)]">
+                          <p className="mt-2 text-[12.5px] text-[var(--hq-text-muted)]">
                             {evt.description}
                           </p>
                         ) : null}
 
                         {evt.attendees.length > 0 ? (
-                          <p className="mt-2 font-mono text-[10px] text-[var(--hq-text-muted)]">
+                          <p className="mt-2 text-[11.5px] text-[var(--hq-text-muted)]">
                             Attendees: {evt.attendees.join(", ")}
                           </p>
                         ) : null}
@@ -147,50 +236,35 @@ export function CalendarWorkspace({
                           target="_blank"
                           rel="noreferrer"
                           className="text-[var(--hq-text-muted)] hover:text-[var(--hq-text)]"
-                          title="Open in Google Calendar"
+                          data-tip="Open in Google Calendar"
                         >
                           <ExternalLink className="h-3.5 w-3.5" />
                         </a>
                       ) : null}
                     </div>
 
-                    {/* Quick Reschedule & Delete Bar */}
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hq-border-subtle)] pt-2.5">
+                    {/* Quick Reschedule & Hold-to-Delete Bar */}
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hq-border-subtle)] pt-3">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <form action={rescheduleCalendarEventAction}>
                           <input type="hidden" name="eventId" value={evt.id} />
                           <input type="hidden" name="startAt" value={plusOneHourStart} />
                           <input type="hidden" name="endAt" value={plusOneHourEnd} />
-                          <button
-                            type="submit"
-                            className="rounded-md border border-[var(--hq-border)] bg-[var(--hq-well)] px-2 py-1 font-mono text-[10px] text-[var(--hq-text-secondary)] hover:text-[var(--hq-text)]"
-                          >
+                          <Button type="submit" variant="soft" size="sm">
                             +1h
-                          </button>
+                          </Button>
                         </form>
                         <form action={rescheduleCalendarEventAction}>
                           <input type="hidden" name="eventId" value={evt.id} />
                           <input type="hidden" name="startAt" value={plusOneDayStart} />
                           <input type="hidden" name="endAt" value={plusOneDayEnd} />
-                          <button
-                            type="submit"
-                            className="rounded-md border border-[var(--hq-border)] bg-[var(--hq-well)] px-2 py-1 font-mono text-[10px] text-[var(--hq-text-secondary)] hover:text-[var(--hq-text)]"
-                          >
+                          <Button type="submit" variant="soft" size="sm">
                             Move +1 day
-                          </button>
+                          </Button>
                         </form>
                       </div>
 
-                      <form action={deleteCalendarEventAction}>
-                        <input type="hidden" name="eventId" value={evt.id} />
-                        <button
-                          type="submit"
-                          className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] text-[var(--hq-text-muted)] hover:bg-rose-500/10 hover:text-rose-400"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                          Delete
-                        </button>
-                      </form>
+                      <DeleteEventHoldButton eventId={evt.id} title={evt.title} />
                     </div>
                   </div>
                 );
@@ -199,36 +273,30 @@ export function CalendarWorkspace({
           </section>
         ))}
 
-        {events.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-[var(--hq-border)] bg-[var(--hq-surface)] p-10 text-center text-xs text-[var(--hq-text-muted)]">
-            Your calendar is clear for the next 14 days. Schedule a client walkthrough or deep-work
-            block on the right.
+        {visibleEvents.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-[var(--hq-border)] bg-[var(--hq-surface)] p-10 text-center text-[13px] text-[var(--hq-text-muted)]">
+            {filterRange
+              ? "No events in this date range. Clear the range filter to see your full agenda."
+              : "Your calendar is clear for the next 14 days. Schedule a client walkthrough or deep-work block on the right."}
           </div>
         ) : null}
       </div>
 
-      {/* Right 5 cols: Create Event Form */}
+      {/* Right 5 cols: Create Event Form with Fabric Kit DatePicker + Combobox */}
       <div className="lg:col-span-5">
         <form
           action={createAction}
-          className="sticky top-16 space-y-4 rounded-xl border border-[var(--hq-border)] bg-[var(--hq-surface)] p-5"
+          className="sticky top-6 space-y-4 rounded-xl border border-[var(--hq-border)] bg-[var(--hq-surface)] p-5"
         >
+          <input type="hidden" name="projectId" value={selectedProjectId ?? ""} />
+          <input type="hidden" name="startAt" value={toIsoOnDate(pickedDate, startTime)} />
+          <input type="hidden" name="endAt" value={toIsoOnDate(pickedDate, endTime)} />
+
           <div className="flex items-center gap-2 border-b border-[var(--hq-border-subtle)] pb-3">
-            <GoogleCalendarLogo className="h-4 w-4" />
-            <h2 className="text-sm font-semibold text-[var(--hq-text)]">Schedule Event</h2>
+            <GoogleCalendarLogo className="h-4 w-4 shrink-0" />
+            <h2 className="text-[14px] font-semibold text-[var(--hq-text)]">Schedule event</h2>
             <CalendarPlus className="ml-auto h-3.5 w-3.5 text-[var(--hq-text-muted)]" />
           </div>
-
-          {state.error ? (
-            <p className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-400">
-              {state.error}
-            </p>
-          ) : null}
-          {state.ok && state.message ? (
-            <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-400">
-              {state.message}
-            </p>
-          ) : null}
 
           <Field className="w-full">
             <FieldLabel>Title</FieldLabel>
@@ -240,42 +308,50 @@ export function CalendarWorkspace({
             />
           </Field>
 
-          <Field as="div" className="w-full">
-            <FieldLabel htmlFor="cal-project-select">Link project (auto-adds client email)</FieldLabel>
-            <select
-              id="cal-project-select"
-              name="projectId"
-              value={selectedProjectId}
-              onChange={(e) => handleProjectChange(e.target.value)}
-              className="h-9 w-full rounded-[14px] border border-[var(--hq-border)] bg-[var(--hq-surface)] px-3 text-[13.5px] text-[var(--hq-text)] outline-none focus:border-[var(--hq-text-secondary)]"
-            >
-              <option value="">None / Personal block</option>
-              {projectOptions.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </Field>
+          <div className="space-y-1.5">
+            <span className="block text-[12.5px] font-medium text-[var(--hq-text-secondary)]">
+              Link project (auto-adds client email)
+            </span>
+            <Combobox
+              label="Link project"
+              placeholder="Search client projects…"
+              options={comboboxOptions}
+              value={selectedProjectId ?? "__none__"}
+              onValueChange={handleProjectChange}
+              className="w-full"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <span className="block text-[12.5px] font-medium text-[var(--hq-text-secondary)]">
+              Date
+            </span>
+            <DatePicker
+              value={pickedDate}
+              onValueChange={(d) => setPickedDate(d)}
+              placeholder="Pick a date"
+              className="w-full"
+            />
+          </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <Field className="w-full">
-              <FieldLabel>Start</FieldLabel>
+              <FieldLabel>Start time</FieldLabel>
               <Input
-                name="startAt"
-                type="datetime-local"
+                type="time"
+                value={startTime}
+                onChange={(e) => setStartTime(e.target.value)}
                 required
-                defaultValue={toLocalDateTimeInput(defaultStart)}
                 className="w-full"
               />
             </Field>
             <Field className="w-full">
-              <FieldLabel>End</FieldLabel>
+              <FieldLabel>End time</FieldLabel>
               <Input
-                name="endAt"
-                type="datetime-local"
+                type="time"
+                value={endTime}
+                onChange={(e) => setEndTime(e.target.value)}
                 required
-                defaultValue={toLocalDateTimeInput(defaultEnd)}
                 className="w-full"
               />
             </Field>

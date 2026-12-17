@@ -20,6 +20,9 @@ import {
   toggleAssetVisibilityAction,
   type ActionFeedback,
 } from "@/app/(hq)/hq/actions";
+import { Folder } from "@/components/fabricui/folder";
+import { Scrubber } from "@/components/fabricui/scrubber";
+import { Zipper } from "@/components/fabricui/zipper";
 import type { CaseStudyData } from "@/lib/domain";
 import { SPECIALTIES } from "@/lib/domain";
 import { formatDate } from "@/lib/utils";
@@ -224,7 +227,44 @@ export function ProjectAssetsPanel({
         </p>
 
         {items.length > 0 ? (
-          <ul className="mt-4 space-y-2.5">
+          <>
+            <div className="mt-4 flex flex-col items-center gap-4 rounded-xl border border-[var(--hq-border-subtle)] bg-[var(--hq-well)] p-5 sm:flex-row sm:justify-between">
+              <Folder
+                label="Deliverables folder"
+                files={Math.min(3, Math.max(1, items.length))}
+              >
+                {items.slice(0, 3).map((item) => (
+                  <div key={item.id} className="space-y-1 p-2 text-left text-[10px]">
+                    <p className="truncate font-semibold text-[var(--hq-text)]">{item.name}</p>
+                    <p className="truncate text-[var(--hq-text-muted)]">
+                      {item.mimeType || "Deliverable"} · {item.visibility}
+                    </p>
+                  </div>
+                ))}
+              </Folder>
+
+              <div className="w-full max-w-xs space-y-2">
+                <p className="text-[12px] font-medium text-[var(--hq-text-secondary)]">
+                  Deliverable scrubber
+                </p>
+                <Scrubber
+                  orientation="horizontal"
+                  label="Scrub deliverables"
+                  items={items.map((item) => ({
+                    id: item.id,
+                    title: item.name,
+                    detail: `${item.visibility} · ${item.mimeType || "deliverable"}`,
+                    weight: item.visibility === "client" ? 2 : 1,
+                  }))}
+                  onSelect={(idx) => {
+                    const target = items[idx];
+                    if (target) window.open(target.url, "_blank", "noopener,noreferrer");
+                  }}
+                />
+              </div>
+            </div>
+
+            <ul className="mt-4 space-y-2.5">
             {items.map((item) => (
               <li
                 key={item.id}
@@ -293,6 +333,7 @@ export function ProjectAssetsPanel({
               </li>
             ))}
           </ul>
+          </>
         ) : (
           <p className="mt-4 rounded-lg border border-dashed border-[var(--hq-border)] p-5 text-xs text-[var(--hq-text-muted)]">
             No deliverables added yet. Attach Loom walkthroughs, brand kits, Figma handoffs, or
@@ -406,10 +447,15 @@ export function CaseStudyPublisherPanel({
   const [state, action, isPending] = useActionState(saveCaseStudyAction, initialFeedback);
 
   return (
-    <form
-      action={action}
-      className="space-y-4 rounded-xl border border-[var(--hq-border)] bg-[var(--hq-surface)] p-6"
+    <Zipper
+      defaultOpen={isPublicCaseStudy}
+      label="Unzip public case study editor"
+      className="rounded-xl"
     >
+      <form
+        action={action}
+        className="space-y-4 rounded-xl border border-[var(--hq-border)] bg-[var(--hq-surface)] p-6"
+      >
       <input type="hidden" name="projectId" value={projectId} />
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hq-border-subtle)] pb-4">
@@ -572,5 +618,6 @@ export function CaseStudyPublisherPanel({
         </button>
       </div>
     </form>
+    </Zipper>
   );
 }
