@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-serif-editorial: "Iowan Old Style", "Palatino Linotype", Georgia, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+:root {
+  --dm-bg: #ffffff;
+  --dm-subtle: #fafafa;
+  --dm-surface: #f5f5f5;
+  --dm-ink: #03111c;
+  --dm-ink-secondary: rgb(3 17 28 / 0.72);
+  --dm-ink-muted: rgb(3 17 28 / 0.58);
+  --dm-border: rgb(3 17 28 / 0.1);
+  --dm-border-strong: rgb(3 17 28 / 0.2);
+  --dm-accent: #0561ff;
+  --dm-accent-hover: #004ee0;
+  --dm-band: #0f0f0f;
+}
+
+/* HQ Dual-Theme Tokens (Default: Obsidian Dark per @leobenzoni Post 1; Toggleable to Paper Light per Post 2) */
+.hq-theme {
+  --hq-rail: #0b0b0b;
+  --hq-sidebar: #101010;
+  --hq-canvas: #141414;
+  --hq-surface: #191919;
+  --hq-surface-hover: #202020;
+  --hq-well: #111111;
+  --hq-pill-active: #222222;
+  --hq-border: #242424;
+  --hq-border-subtle: #1d1d1d;
+  --hq-text: #f5f5f5;
+  --hq-text-secondary: #a1a1aa;
+  --hq-text-muted: #71717a;
+  --hq-cta-bg: #ffffff;
+  --hq-cta-text: #09090b;
+  --hq-composer-strip: #161616;
+}
+
+.hq-theme[data-hq-theme="light"] {
+  --hq-rail: #fafafa;
+  --hq-sidebar: #fafafa;
+  --hq-canvas: #ffffff;
+  --hq-surface: #ffffff;
+  --hq-surface-hover: #f5f5f6;
+  --hq-well: #f5f5f6;
+  --hq-pill-active: #efefef;
+  --hq-border: #e6e6e6;
+  --hq-border-subtle: #f0f0f0;
+  --hq-text: #111111;
+  --hq-text-secondary: #52525b;
+  --hq-text-muted: #7a7974;
+  --hq-cta-bg: #111111;
+  --hq-cta-text: #ffffff;
+  --hq-composer-strip: #f7f6f2;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: #ffffff;
+    color: #03111c;
+    font-family: var(--font-sans);
+  }
+}
+
+.font-editorial {
+  font-family: var(--font-serif-editorial);
+}
+
+.dm-tide-glow {
+  background:
+    radial-gradient(60% 90% at 50% 108%, rgb(5 97 255 / 0.55) 0%, rgb(19 40 90 / 0.32) 45%, transparent 78%),
+    linear-gradient(180deg, #0f0f0f 0%, #0e1017 100%);
+}
