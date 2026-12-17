@@ -58,6 +58,7 @@ interface HqSearchSessionProps {
     oauthConfigured: boolean;
     accountEmail?: string | null;
   };
+  connectedSummary?: Partial<Record<StudioToolKey, boolean>>;
 }
 
 export function HqSearchSession({
@@ -67,6 +68,7 @@ export function HqSearchSession({
   projectOptions,
   nextClientProjectHref,
   googleStatus,
+  connectedSummary,
 }: HqSearchSessionProps) {
   const router = useRouter();
   const [query, setQuery] = useState("");
@@ -282,19 +284,25 @@ export function HqSearchSession({
                       { key: "meet", label: "Connect Google Meet" },
                       { key: "supabase", label: "Connect Supabase" },
                     ] as const
-                  ).map((tool) => (
+                  ).map((tool) => {
+                    const isConn = Boolean(connectedSummary?.[tool.key]);
+                    return (
                     <button
                       key={tool.key}
                       type="button"
                       onClick={() => setActiveTool(tool.key)}
                       aria-label={tool.label}
-                      data-tip={tool.label}
+                      data-tip={isConn ? `${tool.label} (Connected)` : tool.label}
                       data-side="top"
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-transparent text-[var(--hq-text)] transition hover:border-[var(--hq-border)] hover:bg-[var(--hq-surface)]"
+                      className="relative inline-flex h-7 w-7 items-center justify-center rounded-lg border border-transparent text-[var(--hq-text)] transition hover:border-[var(--hq-border)] hover:bg-[var(--hq-surface)]"
                     >
                       {renderToolIcon(tool.key, "h-3.5 w-3.5")}
+                      {isConn ? (
+                        <span className="absolute right-0.5 bottom-0.5 h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                      ) : null}
                     </button>
-                  ))}
+                    );
+                  })}
                   <button
                     type="button"
                     onClick={() => setShowToolsStrip(false)}
@@ -434,6 +442,7 @@ export function HqSearchSession({
         onClose={() => setActiveTool(null)}
         projectOptions={projectOptions}
         googleStatus={googleStatus}
+        connectedSummary={connectedSummary}
       />
     </div>
   );

@@ -1,7 +1,7 @@
 import { desc } from "drizzle-orm";
 import { HqSearchSession, type SearchableItem } from "@/components/hq-search-session";
 import { getDb } from "@/db";
-import { emailLogs, leads, projects, proposals } from "@/db/schema";
+import { emailLogs, leads, projectIntegrations, projects, proposals } from "@/db/schema";
 import { requireHqAccess } from "@/lib/auth";
 import { getGoogleConnectionStatus } from "@/lib/integrations/google";
 import { siteConfig } from "@/lib/site-config";
@@ -12,13 +12,28 @@ export default async function HqSearchPage() {
   const user = await requireHqAccess();
   const db = await getDb();
 
-  const [allProjects, allLeads, allProposals, recentEmails, googleStatus] = await Promise.all([
-    db.select().from(projects).orderBy(desc(projects.updatedAt)),
-    db.select().from(leads).orderBy(desc(leads.createdAt)).limit(30),
-    db.select().from(proposals).orderBy(desc(proposals.updatedAt)).limit(30),
-    db.select().from(emailLogs).orderBy(desc(emailLogs.createdAt)).limit(25),
-    getGoogleConnectionStatus(user.id),
-  ]);
+  const [allProjects, allLeads, allProposals, recentEmails, googleStatus, allIntegrations] =
+    await Promise.all([
+      db.select().from(projects).orderBy(desc(projects.updatedAt)),
+      db.select().from(leads).orderBy(desc(leads.createdAt)).limit(30),
+      db.select().from(proposals).orderBy(desc(proposals.updatedAt)).limit(30),
+      db.select().from(emailLogs).orderBy(desc(emailLogs.createdAt)).limit(25),
+      getGoogleConnectionStatus(user.id),
+      db.select().from(projectIntegrations),
+    ]);
+
+  const connectedSummary = {
+    github: allIntegrations.some((i) => Boolean(i.githubRepoFullName)),
+    vercel: allIntegrations.some((i) => Boolean(i.vercelProjectId)),
+    figma: allIntegrations.some((i) => Boolean(i.figmaUrl)),
+    notion: allIntegrations.some(
+      (i) => Array.isArray(i.notionPageLinksJson) && i.notionPageLinksJson.length > 0,
+    ),
+    supabase: Boolean(process.env.AGENCY_HQ_POSTGRES_URL || process.env.DATABASE_URL),
+    gmail: googleStatus.connected,
+    calendar: googleStatus.connected,
+    meet: googleStatus.connected,
+  };
 
   const projectMap = new Map(allProjects.map((p) => [p.id, p]));
 
@@ -85,6 +100,7 @@ export default async function HqSearchPage() {
         oauthConfigured: googleStatus.configured,
         accountEmail: googleStatus.accountEmail,
       }}
+      connectedSummary={connectedSummary}
     />
   );
 }

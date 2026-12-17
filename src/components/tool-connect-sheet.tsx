@@ -137,6 +137,7 @@ export function ToolConnectSheet({
   onClose,
   projectOptions,
   googleStatus,
+  connectedSummary,
 }: {
   activeTool: StudioToolKey | null;
   onClose: () => void;
@@ -146,15 +147,44 @@ export function ToolConnectSheet({
     oauthConfigured: boolean;
     accountEmail?: string | null;
   };
+  connectedSummary?: Partial<Record<StudioToolKey, boolean>>;
 }) {
   const router = useRouter();
   const [selectedProjectId, setSelectedProjectId] = useState(projectOptions[0]?.id ?? "");
   const [value, setValue] = useState("");
   const [saving, setSaving] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [notionQuery, setNotionQuery] = useState("");
+  const [notionResults, setNotionResults] = useState<Array<{ id: string; title: string; url: string }>>([]);
+  const [searchingNotion, setSearchingNotion] = useState(false);
 
   const toolKey = activeTool ?? "github";
   const cfg = TOOL_CONFIG[toolKey];
+  const isToolConnected = Boolean(connectedSummary?.[toolKey]);
+
+  const handleNotionSearch = async () => {
+    setSearchingNotion(true);
+    try {
+      const res = await fetch("/api/integrations/notion/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: notionQuery }),
+      });
+      const data = (await res.json()) as {
+        configured?: boolean;
+        results?: Array<{ id: string; title: string; url: string }>;
+        message?: string;
+        error?: string;
+      };
+      if (data.error) toast.error(data.error);
+      else if (data.message && !data.configured) toast.info(data.message);
+      setNotionResults(data.results ?? []);
+    } catch {
+      toast.error("Could not search Notion right now.");
+    } finally {
+      setSearchingNotion(false);
+    }
+  };
 
   const handleConnect = async () => {
     if (!selectedProjectId || !value.trim()) {
@@ -209,6 +239,7 @@ export function ToolConnectSheet({
         <span className="inline-flex items-center gap-2">
           {renderToolIcon(toolKey, "h-4 w-4")}
           Connect {cfg.name}
+          {isToolConnected ? <Badge variant="success">Connected</Badge> : null}
         </span>
       }
       description={cfg.description}
@@ -324,6 +355,51 @@ export function ToolConnectSheet({
               />
               <FieldHint>{cfg.hint}</FieldHint>
             </Field>
+
+            {toolKey === "notion" ? (
+              <div className="space-y-2.5 rounded-[12px] border border-[var(--fabric-line)] bg-[var(--fabric-panel)] p-3.5">
+                <p className="text-[12px] font-medium text-[var(--fabric-text)]">
+                  Search Notion pages (via NOTION_TOKEN)
+                </p>
+                <div className="flex gap-2">
+                  <Input
+                    value={notionQuery}
+                    onChange={(e) => setNotionQuery(e.target.value)}
+                    placeholder="Search your Notion pages…"
+                    className="w-full"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={searchingNotion}
+                    onClick={handleNotionSearch}
+                  >
+                    {searchingNotion ? "Searching…" : "Search"}
+                  </Button>
+                </div>
+                {notionResults.length > 0 ? (
+                  <div className="space-y-1">
+                    {notionResults.map((page) => (
+                      <button
+                        key={page.id}
+                        type="button"
+                        onClick={() => {
+                          setValue(page.url);
+                          toast.info(`Selected "${page.title}"`);
+                        }}
+                        className="flex w-full items-center justify-between rounded-lg border border-[var(--fabric-line)] bg-[var(--fabric-surface)] px-3 py-1.5 text-left text-[12px] hover:border-[var(--fabric-line-hi)]"
+                      >
+                        <span className="truncate font-medium text-[var(--fabric-text)]">
+                          {page.title}
+                        </span>
+                        <span className="text-[11px] text-[var(--fabric-text-dim)]">Use</span>
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
 
             {toolKey === "github" ? (
               <div className="space-y-2 rounded-[12px] border border-[var(--fabric-line)] bg-[var(--fabric-panel)] p-3.5">
