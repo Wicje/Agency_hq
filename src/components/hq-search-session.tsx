@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
   ArrowUp,
@@ -13,11 +14,23 @@ import {
   Inbox,
   Layers,
   Mail,
+  Mic,
   Plug,
   Plus,
   Sparkles,
   X,
 } from "lucide-react";
+import {
+  FigmaLogo,
+  GitHubLogo,
+  GmailLogo,
+  GoogleCalendarLogo,
+  GoogleMeetLogo,
+  NotionLogo,
+  StudioMark,
+  SupabaseLogo,
+  VercelLogo,
+} from "@/components/brand-logos";
 
 export interface SearchableItem {
   id: string;
@@ -37,15 +50,6 @@ interface HqSearchSessionProps {
   projectOptions: Array<{ id: string; name: string }>;
   nextClientProjectHref: string;
 }
-
-const TOOL_BADGES = [
-  { label: "GH", title: "GitHub", color: "bg-zinc-900 text-white" },
-  { label: "▲", title: "Vercel", color: "bg-black text-white" },
-  { label: "Fg", title: "Figma", color: "bg-violet-600 text-white" },
-  { label: "N", title: "Notion", color: "bg-stone-800 text-white" },
-  { label: "M", title: "Gmail", color: "bg-rose-600 text-white" },
-  { label: "31", title: "Google Calendar", color: "bg-blue-600 text-white" },
-];
 
 export function HqSearchSession({
   firstName,
@@ -97,46 +101,43 @@ export function HqSearchSession({
     { label: "Review proposals", href: "/hq/leads", icon: Sparkles },
     { label: "Client builds", href: "/hq/projects?type=client", icon: FolderKanban },
     { label: "Internal labs", href: "/hq/projects?type=internal", icon: Layers },
-    { label: "Email outbox", href: "/hq/outbox", icon: Mail },
-    { label: "Public inquiry form", href: "/inquire", icon: Inbox },
+    { label: "Client inbox", href: "/hq/comms", icon: Mail },
+    { label: "Inquiry form", href: "/inquire", icon: Inbox },
   ];
 
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-8rem)] max-w-[640px] flex-col justify-between py-6 md:py-10">
-      <div className="my-auto space-y-6">
-        {/* Centered 8-spoke radial mark + Editorial Serif Greeting (@adriankuleszo signature) */}
+    <div className="mx-auto flex min-h-[calc(100vh-7.5rem)] max-w-[640px] flex-col justify-between py-6 md:py-10">
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+        className="my-auto space-y-5"
+      >
+        {/* Centered 8-Spoke Radial Mark + Editorial Instrument Serif Headline (@adriankuleszo) */}
         <div className="text-center">
-          <div className="mx-auto mb-4 flex h-9 w-9 items-center justify-center text-[var(--hq-text)]">
-            <svg viewBox="0 0 32 32" className="h-7 w-7" fill="none" aria-hidden="true">
-              {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => (
-                <rect
-                  key={deg}
-                  x="14.6"
-                  y="2.5"
-                  width="2.8"
-                  height="8.5"
-                  rx="1.4"
-                  fill="currentColor"
-                  transform={`rotate(${deg} 16 16)`}
-                />
-              ))}
-            </svg>
-          </div>
-          <h1 className="font-editorial text-3xl font-normal tracking-[-0.02em] text-[var(--hq-text)] sm:text-[34px]">
-            What are we building today, {firstName}?
+          <motion.div
+            initial={{ rotate: -20, opacity: 0 }}
+            animate={{ rotate: 0, opacity: 1 }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            className="mx-auto mb-3.5 flex h-9 w-9 items-center justify-center text-[var(--hq-text)]"
+          >
+            <StudioMark className="h-7 w-7" />
+          </motion.div>
+          <h1 className="font-editorial text-[36px] font-normal leading-[1.12] tracking-[-0.015em] text-[var(--hq-text)] sm:text-[42px]">
+            What are we making today, {firstName}?
           </h1>
           <p className="mt-2 text-[13px] text-[var(--hq-text-muted)]">
-            {brandName} indexes your clients, proposals, and builds. Search anything or jump into a
-            session.
+            {brandName} knows your clients, proposals, and builds. Start from an idea or search
+            anything.
           </p>
         </div>
 
-        {/* Two-Tier Central Composer Card */}
+        {/* Two-Tier Central Composer Card (@adriankuleszo exact anatomy) */}
         <form
           onSubmit={handleSubmit}
-          className="overflow-hidden rounded-2xl border border-[var(--hq-border)] bg-[var(--hq-surface)] shadow-sm"
+          className="overflow-hidden rounded-2xl border border-[var(--hq-border)] bg-[var(--hq-surface)] shadow-[0_6px_28px_-6px_rgba(0,0,0,0.06)] transition focus-within:border-[var(--hq-text-muted)]"
         >
-          <div className="p-4">
+          <div className="px-4 pt-4 pb-3.5">
             <textarea
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -148,11 +149,10 @@ export function HqSearchSession({
               }}
               rows={2}
               autoFocus
-              placeholder={`Search ${brandName} projects, leads, proposals, or emails...`}
-              className="w-full resize-none bg-transparent text-sm text-[var(--hq-text)] placeholder:text-[var(--hq-text-muted)] outline-none"
+              placeholder={`Ask ${brandName} or search projects, leads, proposals...`}
+              className="w-full resize-none bg-transparent text-[14px] text-[var(--hq-text)] placeholder:text-[var(--hq-text-muted)] outline-none"
             />
 
-            {/* Bottom Control Bar inside Composer */}
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 pt-1">
               <div className="flex flex-wrap items-center gap-1.5">
                 <Link
@@ -165,7 +165,6 @@ export function HqSearchSession({
 
                 <span className="mx-1 h-4 w-px bg-[var(--hq-border)]" />
 
-                {/* Scope Pill */}
                 <label className="relative inline-flex items-center">
                   <FileText className="pointer-events-none absolute left-2.5 h-3 w-3 text-[var(--hq-text-muted)]" />
                   <select
@@ -176,7 +175,7 @@ export function HqSearchSession({
                         e.target.value as "all" | "project" | "lead" | "proposal" | "email",
                       )
                     }
-                    className="appearance-none rounded-full border border-[var(--hq-border)] bg-[var(--hq-canvas)] py-1 pr-6 pl-7 text-xs font-medium text-[var(--hq-text)] outline-none hover:border-[var(--hq-text-muted)]"
+                    className="appearance-none rounded-full border border-[var(--hq-border)] bg-[var(--hq-canvas)] py-1 pr-6 pl-7 text-xs font-medium text-[var(--hq-text)] outline-none transition hover:border-[var(--hq-text-muted)]"
                   >
                     <option value="all">All ({items.length})</option>
                     <option value="project">Projects</option>
@@ -187,7 +186,6 @@ export function HqSearchSession({
                   <ChevronDown className="pointer-events-none absolute right-2 h-3 w-3 text-[var(--hq-text-muted)]" />
                 </label>
 
-                {/* Workspace Pill */}
                 <label className="relative inline-flex items-center">
                   <select
                     aria-label="Filter by workspace"
@@ -195,7 +193,7 @@ export function HqSearchSession({
                     onChange={(e) =>
                       setWorkspaceFilter(e.target.value as "all" | "client" | "internal")
                     }
-                    className="appearance-none rounded-full border border-[var(--hq-border)] bg-[var(--hq-canvas)] py-1 pr-6 pl-3 text-xs font-medium text-[var(--hq-text)] outline-none hover:border-[var(--hq-text-muted)]"
+                    className="appearance-none rounded-full border border-[var(--hq-border)] bg-[var(--hq-canvas)] py-1 pr-6 pl-3 text-xs font-medium text-[var(--hq-text)] outline-none transition hover:border-[var(--hq-text-muted)]"
                   >
                     <option value="all">Client + Internal</option>
                     <option value="client">Client only</option>
@@ -204,16 +202,15 @@ export function HqSearchSession({
                   <ChevronDown className="pointer-events-none absolute right-2 h-3 w-3 text-[var(--hq-text-muted)]" />
                 </label>
 
-                {/* Project Context Pill */}
                 <label className="relative inline-flex items-center">
-                  <Folder className="pointer-events-none absolute left-2.5 h-3 w-3 text-emerald-500" />
+                  <Folder className="pointer-events-none absolute left-2.5 h-3 w-3 text-emerald-600" />
                   <select
                     aria-label="Scope to project"
                     value={selectedProjectId}
                     onChange={(e) => setSelectedProjectId(e.target.value)}
-                    className="max-w-[160px] appearance-none truncate rounded-full border border-[var(--hq-border)] bg-[var(--hq-canvas)] py-1 pr-6 pl-7 text-xs font-medium text-[var(--hq-text)] outline-none hover:border-[var(--hq-text-muted)]"
+                    className="max-w-[165px] appearance-none truncate rounded-full border border-[var(--hq-border)] bg-[var(--hq-canvas)] py-1 pr-6 pl-7 text-xs font-medium text-[var(--hq-text)] outline-none transition hover:border-[var(--hq-text-muted)]"
                   >
-                    <option value="all">Any project</option>
+                    <option value="all">All workspaces</option>
                     {projectOptions.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.name}
@@ -224,53 +221,74 @@ export function HqSearchSession({
                 </label>
               </div>
 
-              <button
-                type="submit"
-                aria-label="Go"
-                className={`flex h-7 w-7 items-center justify-center rounded-full transition ${
-                  query.trim().length > 0
-                    ? "bg-[var(--hq-cta-bg)] text-[var(--hq-cta-text)]"
-                    : "bg-[var(--hq-pill-active)] text-[var(--hq-text-muted)]"
-                }`}
-              >
-                <ArrowUp className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
-
-          {/* Docked Tool Integration Strip */}
-          {showToolsStrip ? (
-            <div className="flex items-center justify-between gap-3 border-t border-[var(--hq-border-subtle)] bg-[var(--hq-composer-strip)] px-4 py-2.5">
-              <span className="flex items-center gap-2 text-xs text-[var(--hq-text-muted)]">
-                <Plug className="h-3.5 w-3.5" />
-                Connect your tools to {brandName}
-              </span>
               <div className="flex items-center gap-1.5">
-                {TOOL_BADGES.map((tool) => (
-                  <span
-                    key={tool.title}
-                    title={`${tool.title} (M2–M3 integration)`}
-                    className={`flex h-5 w-5 items-center justify-center rounded-full font-mono text-[9px] font-bold ${tool.color}`}
-                  >
-                    {tool.label}
-                  </span>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => setShowToolsStrip(false)}
-                  aria-label="Dismiss"
-                  className="ml-1 rounded p-0.5 text-[var(--hq-text-muted)] hover:text-[var(--hq-text)]"
+                <span
+                  title="Voice search ready"
+                  className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--hq-text-muted)]"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <Mic className="h-3.5 w-3.5" />
+                </span>
+                <button
+                  type="submit"
+                  aria-label="Start session or open top match"
+                  className={`flex h-7 w-7 items-center justify-center rounded-full transition ${
+                    query.trim().length > 0
+                      ? "bg-[var(--hq-cta-bg)] text-[var(--hq-cta-text)]"
+                      : "bg-[var(--hq-pill-active)] text-[var(--hq-text-muted)]"
+                  }`}
+                >
+                  <ArrowUp className="h-3.5 w-3.5" />
                 </button>
               </div>
             </div>
-          ) : null}
+          </div>
+
+          {/* Docked Tool Integration Strip with Real Brand Logos */}
+          <AnimatePresence>
+            {showToolsStrip ? (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                className="flex items-center justify-between gap-3 border-t border-[var(--hq-border-subtle)] bg-[var(--hq-composer-strip)] px-4 py-2.5"
+              >
+                <Link
+                  href="/hq/calendar"
+                  className="flex items-center gap-2 text-xs text-[var(--hq-text-muted)] transition hover:text-[var(--hq-text)]"
+                >
+                  <Plug className="h-3.5 w-3.5" />
+                  Connect your tools to {brandName}
+                </Link>
+                <div className="flex items-center gap-2">
+                  <GitHubLogo className="h-3.5 w-3.5 text-[var(--hq-text)]" />
+                  <VercelLogo className="h-3 w-3 text-[var(--hq-text)]" />
+                  <FigmaLogo className="h-3.5 w-3.5" />
+                  <NotionLogo className="h-3.5 w-3.5 text-[var(--hq-text)]" />
+                  <GmailLogo className="h-3.5 w-3.5" />
+                  <GoogleCalendarLogo className="h-3.5 w-3.5" />
+                  <GoogleMeetLogo className="h-3.5 w-3.5" />
+                  <SupabaseLogo className="h-3.5 w-3.5" />
+                  <button
+                    type="button"
+                    onClick={() => setShowToolsStrip(false)}
+                    aria-label="Dismiss"
+                    className="ml-1 rounded p-0.5 text-[var(--hq-text-muted)] hover:text-[var(--hq-text)]"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </motion.div>
+            ) : null}
+          </AnimatePresence>
         </form>
 
-        {/* Live Search Results */}
+        {/* Live Search Results OR Centered Quick Action Chips */}
         {query.trim().length > 0 ? (
-          <div className="overflow-hidden rounded-xl border border-[var(--hq-border)] bg-[var(--hq-surface)]">
+          <motion.div
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="overflow-hidden rounded-2xl border border-[var(--hq-border)] bg-[var(--hq-surface)] shadow-xs"
+          >
             {filtered.length > 0 ? (
               <ul className="divide-y divide-[var(--hq-border-subtle)]">
                 {filtered.slice(0, 8).map((item) => (
@@ -281,7 +299,7 @@ export function HqSearchSession({
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="rounded border border-[var(--hq-border)] px-1.5 py-0.5 font-mono text-[10px] uppercase text-[var(--hq-text-muted)]">
+                          <span className="rounded border border-[var(--hq-border)] bg-[var(--hq-well)] px-1.5 py-0.5 font-mono text-[10px] uppercase text-[var(--hq-text-muted)]">
                             {item.kind}
                           </span>
                           <p className="truncate text-xs font-semibold text-[var(--hq-text)]">
@@ -307,31 +325,31 @@ export function HqSearchSession({
                 No matches for &ldquo;{query}&rdquo; in the current filter.
               </div>
             )}
-          </div>
+          </motion.div>
         ) : (
-          /* Quick Action Chips Row */
           <div className="flex flex-wrap items-center justify-center gap-2">
             {quickChips.map((chip) => {
               const Icon = chip.icon;
               return (
-                <Link
-                  key={chip.label}
-                  href={chip.href}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--hq-border)] bg-[var(--hq-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--hq-text)] shadow-2xs transition hover:border-[var(--hq-text-muted)] hover:bg-[var(--hq-surface-hover)]"
-                >
-                  <Icon className="h-3.5 w-3.5 text-[var(--hq-text-muted)]" />
-                  {chip.label}
-                </Link>
+                <motion.div key={chip.label} whileHover={{ y: -1 }} whileTap={{ scale: 0.98 }}>
+                  <Link
+                    href={chip.href}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--hq-border)] bg-[var(--hq-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--hq-text)] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition hover:border-[var(--hq-text-muted)]"
+                  >
+                    <Icon className="h-3.5 w-3.5 text-[var(--hq-text-muted)]" />
+                    {chip.label}
+                  </Link>
+                </motion.div>
               );
             })}
           </div>
         )}
-      </div>
+      </motion.div>
 
-      {/* Bottom "Start from a template" 2-Column Starter Cards (@adriankuleszo signature) */}
+      {/* Bottom "Start from a template" 2-Column Starter Cards (@adriankuleszo exact feel) */}
       <section className="mt-12 pt-4">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-xs font-semibold text-[var(--hq-text)]">Start from a workflow</h2>
+          <h2 className="text-[13px] font-semibold text-[var(--hq-text)]">Start from a workflow</h2>
           <Link
             href="/hq/projects"
             className="text-xs text-[var(--hq-text-muted)] transition hover:text-[var(--hq-text)]"
@@ -341,50 +359,46 @@ export function HqSearchSession({
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <Link
-            href="/hq/leads"
-            className="group flex items-center justify-between gap-4 overflow-hidden rounded-xl border border-[var(--hq-border)] bg-[var(--hq-surface)] p-4 transition hover:border-[var(--hq-text-muted)]"
-          >
-            <div className="min-w-0">
-              <p className="text-xs font-semibold text-[var(--hq-text)]">
-                Proposal & Kickoff Review
-              </p>
-              <p className="mt-1 text-[11px] leading-relaxed text-[var(--hq-text-muted)]">
-                Refine an inbound brief and send a magic-link proposal.
-              </p>
-            </div>
-            {/* Subtle monochrome wireframe preview */}
-            <div className="hidden h-16 w-20 shrink-0 flex-col justify-between rounded-lg border border-[var(--hq-border)] bg-[var(--hq-well)] p-2 sm:flex">
-              <div className="h-1.5 w-10 rounded bg-[var(--hq-border)]" />
-              <div className="space-y-1">
-                <div className="h-1 w-full rounded bg-[var(--hq-border)]" />
-                <div className="h-1 w-3/4 rounded bg-[var(--hq-border)]" />
+          <motion.div whileHover={{ y: -2 }} transition={{ type: "spring", stiffness: 400, damping: 28 }}>
+            <Link
+              href="/hq/leads"
+              className="flex h-full items-center justify-between gap-4 rounded-xl border border-[var(--hq-border)] bg-[var(--hq-surface)] p-4 shadow-[var(--hq-card-shadow)] transition hover:border-[var(--hq-text-muted)]"
+            >
+              <div className="min-w-0">
+                <p className="text-[13px] font-semibold text-[var(--hq-text)]">
+                  Proposal & kickoff review
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--hq-text-muted)]">
+                  Refine an inbound brief and send a 1-click portal proposal
+                </p>
               </div>
-              <div className="h-2.5 w-8 rounded bg-[var(--hq-text-muted)]/30" />
-            </div>
-          </Link>
+              <div className="hidden shrink-0 rounded-lg border border-[var(--hq-border)] bg-[var(--hq-well)] px-2.5 py-2 text-right font-mono text-[10px] text-[var(--hq-text-secondary)] sm:block">
+                <p className="font-semibold text-[var(--hq-text)]">Proposal</p>
+                <p className="mt-0.5 text-emerald-600">Magic link →</p>
+              </div>
+            </Link>
+          </motion.div>
 
-          <Link
-            href={nextClientProjectHref}
-            className="group flex items-center justify-between gap-4 overflow-hidden rounded-xl border border-[var(--hq-border)] bg-[var(--hq-surface)] p-4 transition hover:border-[var(--hq-text-muted)]"
-          >
-            <div className="min-w-0">
-              <p className="text-xs font-semibold text-[var(--hq-text)]">
-                Client Checkpoint Drop
-              </p>
-              <p className="mt-1 text-[11px] leading-relaxed text-[var(--hq-text-muted)]">
-                Jump into your next active build and keep the client in the loop.
-              </p>
-            </div>
-            <div className="hidden h-16 w-20 shrink-0 flex-col justify-between rounded-lg border border-[var(--hq-border)] bg-[var(--hq-well)] p-2 sm:flex">
-              <div className="flex gap-1">
-                <span className="h-1.5 w-4 rounded-full bg-emerald-500/70" />
-                <span className="h-1.5 w-4 rounded-full bg-emerald-500/70" />
-                <span className="h-1.5 w-4 rounded-full bg-[var(--hq-border)]" />
+          <motion.div whileHover={{ y: -2 }} transition={{ type: "spring", stiffness: 400, damping: 28 }}>
+            <Link
+              href={nextClientProjectHref}
+              className="flex h-full items-center justify-between gap-4 rounded-xl border border-[var(--hq-border)] bg-[var(--hq-surface)] p-4 shadow-[var(--hq-card-shadow)] transition hover:border-[var(--hq-text-muted)]"
+            >
+              <div className="min-w-0">
+                <p className="text-[13px] font-semibold text-[var(--hq-text)]">
+                  Weekly checkpoint drop
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--hq-text-muted)]">
+                  Summarize merged PRs & Vercel preview for client sign-off
+                </p>
               </div>
-              <div className="h-6 w-full rounded border border-[var(--hq-border)] bg-[var(--hq-surface)]" />
-            </div>
-          </Link>
+              <div className="hidden shrink-0 items-center gap-1.5 rounded-lg border border-[var(--hq-border)] bg-[var(--hq-well)] px-2.5 py-2 sm:flex">
+                <GitHubLogo className="h-3.5 w-3.5 text-[var(--hq-text)]" />
+                <VercelLogo className="h-3 w-3 text-[var(--hq-text)]" />
+                <FigmaLogo className="h-3.5 w-3.5" />
+              </div>
+            </Link>
+          </motion.div>
         </div>
       </section>
     </div>

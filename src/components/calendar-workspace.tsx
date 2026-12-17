@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import { CalendarPlus, Clock, ExternalLink, MapPin, Trash2 } from "lucide-react";
+import { GoogleCalendarLogo, GoogleMeetLogo } from "@/components/brand-logos";
 import {
   createCalendarEventAction,
   deleteCalendarEventAction,
@@ -113,8 +114,12 @@ export function CalendarWorkspace({
                             {formatTimeRange(evt.startAt, evt.endAt)}
                           </span>
                           {evt.location ? (
-                            <span className="inline-flex items-center gap-1 text-[11px]">
-                              <MapPin className="h-3 w-3 text-[var(--hq-text-muted)]" />
+                            <span className="inline-flex items-center gap-1.5 text-[11px]">
+                              {evt.location.toLowerCase().includes("meet") ? (
+                                <GoogleMeetLogo className="h-3.5 w-3.5" />
+                              ) : (
+                                <MapPin className="h-3 w-3 text-[var(--hq-text-muted)]" />
+                              )}
                               {evt.location}
                             </span>
                           ) : null}
@@ -206,8 +211,9 @@ export function CalendarWorkspace({
           className="sticky top-16 space-y-4 rounded-xl border border-[var(--hq-border)] bg-[var(--hq-surface)] p-5"
         >
           <div className="flex items-center gap-2 border-b border-[var(--hq-border-subtle)] pb-3">
-            <CalendarPlus className="h-4 w-4 text-[var(--hq-text-secondary)]" />
+            <GoogleCalendarLogo className="h-4 w-4" />
             <h2 className="text-sm font-semibold text-[var(--hq-text)]">Schedule Event</h2>
+            <CalendarPlus className="ml-auto h-3.5 w-3.5 text-[var(--hq-text-muted)]" />
           </div>
 
           {state.error ? (

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { motion } from "framer-motion";
 import {
   ArrowUpRight,
   BarChart3,
@@ -19,6 +20,7 @@ import {
   Sparkles,
   Sun,
 } from "lucide-react";
+import { ClientBrandMark, StudioMark } from "@/components/brand-logos";
 
 export interface RailClientItem {
   id: string;
@@ -44,24 +46,9 @@ interface HqShellProps {
   children: React.ReactNode;
 }
 
-const RAIL_COLORS = [
-  "bg-emerald-600 text-white",
-  "bg-blue-600 text-white",
-  "bg-violet-600 text-white",
-  "bg-orange-600 text-white",
-  "bg-rose-600 text-white",
-  "bg-teal-600 text-white",
-];
-
-function getInitials(label: string): string {
-  const parts = label.trim().split(/\s+/);
-  if (parts.length === 1) return parts[0].slice(0, 1).toUpperCase();
-  return (parts[0][0] + parts[1][0]).toUpperCase().slice(0, 2);
-}
-
 function getBreadcrumb(pathname: string): { parent?: string; current: string } {
   if (pathname === "/hq") return { current: "Home" };
-  if (pathname.startsWith("/hq/search")) return { parent: "Home", current: "Search & Session" };
+  if (pathname.startsWith("/hq/search")) return { parent: "Home", current: "New session" };
   if (pathname.startsWith("/hq/calendar")) return { current: "Calendar" };
   if (pathname.startsWith("/hq/comms")) return { current: "Client Comms" };
   if (pathname.startsWith("/hq/analytics")) return { current: "Analytics" };
@@ -81,7 +68,7 @@ export function HqShell({
 }: HqShellProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [theme, setTheme] = useState<"light" | "dark">("light");
 
   useEffect(() => {
     const saved = window.localStorage.getItem("hq_theme");
@@ -102,7 +89,7 @@ export function HqShell({
   }, [router]);
 
   const toggleTheme = () => {
-    const next = theme === "dark" ? "light" : "dark";
+    const next = theme === "light" ? "dark" : "light";
     setTheme(next);
     window.localStorage.setItem("hq_theme", next);
   };
@@ -111,9 +98,9 @@ export function HqShell({
 
   const navItems = [
     { href: "/hq", label: "Home", icon: Home, exact: true },
-    { href: "/hq/search", label: "New Session", icon: Sparkles, shortcut: "⌘K" },
+    { href: "/hq/search", label: "New session", icon: Sparkles, shortcut: "⌘K" },
     { href: "/hq/calendar", label: "Calendar", icon: Calendar },
-    { href: "/hq/comms", label: "Client Comms", icon: Mail },
+    { href: "/hq/comms", label: "Inbox", icon: Mail },
     { href: "/hq/projects", label: "Projects", icon: FolderKanban, count: counts.projects },
     {
       href: "/hq/leads",
@@ -122,97 +109,103 @@ export function HqShell({
       count: counts.pendingProposals > 0 ? counts.pendingProposals : undefined,
       highlightCount: counts.pendingProposals > 0,
     },
-    { href: "/hq/outbox", label: "Email Outbox", icon: Bell, count: counts.emails },
+    { href: "/hq/outbox", label: "Outbox", icon: Bell, count: counts.emails },
     { href: "/hq/analytics", label: "Analytics", icon: BarChart3 },
   ];
 
   return (
     <div
       data-hq-theme={theme}
-      className="hq-theme flex min-h-screen bg-[var(--hq-canvas)] text-[var(--hq-text)] transition-colors duration-150"
+      className="hq-theme flex min-h-screen bg-[var(--hq-canvas)] text-[var(--hq-text)] transition-colors duration-200"
     >
-      {/* Far-Left Ultra-Slim Client Switcher Rail (48px — @leobenzoni signature) */}
+      {/* Far-Left Ultra-Slim Client Switcher Rail (48px — @leobenzoni Post 2) */}
       <aside className="hidden w-12 shrink-0 flex-col items-center justify-between border-r border-[var(--hq-border)] bg-[var(--hq-rail)] py-2.5 lg:flex">
         <div className="flex flex-col items-center gap-2">
           <Link
             href="/hq"
             title="HQ Home"
-            className={`flex h-8 w-8 items-center justify-center rounded-lg transition ${
+            className={`flex h-7 w-7 items-center justify-center rounded-[7px] transition ${
               pathname === "/hq"
-                ? "bg-[var(--hq-cta-bg)] text-[var(--hq-cta-text)]"
+                ? "bg-[var(--hq-cta-bg)] text-[var(--hq-cta-text)] shadow-2xs"
                 : "text-[var(--hq-text-secondary)] hover:bg-[var(--hq-pill-active)] hover:text-[var(--hq-text)]"
             }`}
           >
-            <Home className="h-4 w-4" strokeWidth={1.75} />
+            <Home className="h-3.5 w-3.5" strokeWidth={1.85} />
           </Link>
 
-          <div className="my-1 h-px w-5 bg-[var(--hq-border)]" />
+          <div className="my-0.5 h-px w-5 bg-[var(--hq-border)]" />
 
-          {railClients.map((client, idx) => {
-            const label = client.company || client.name;
+          {railClients.map((client) => {
             const isActive = pathname === `/hq/projects/${client.id}`;
             return (
-              <Link
+              <motion.div
                 key={client.id}
-                href={`/hq/projects/${client.id}`}
-                title={`${client.name} (${client.status})`}
-                className={`flex h-7 w-7 items-center justify-center rounded-lg font-mono text-[11px] font-semibold transition ${
-                  RAIL_COLORS[idx % RAIL_COLORS.length]
-                } ${isActive ? "ring-2 ring-[var(--hq-text)] ring-offset-2 ring-offset-[var(--hq-rail)]" : "opacity-85 hover:opacity-100"}`}
+                whileHover={{ scale: 1.08 }}
+                whileTap={{ scale: 0.96 }}
+                transition={{ type: "spring", stiffness: 450, damping: 28 }}
               >
-                {getInitials(label)}
-              </Link>
+                <Link
+                  href={`/hq/projects/${client.id}`}
+                  title={`${client.name} (${client.status})`}
+                  className={`block rounded-[7px] ${
+                    isActive
+                      ? "ring-2 ring-[var(--hq-text)] ring-offset-2 ring-offset-[var(--hq-rail)]"
+                      : "opacity-90 hover:opacity-100"
+                  }`}
+                >
+                  <ClientBrandMark seed={client.company || client.name} size="md" />
+                </Link>
+              </motion.div>
             );
           })}
 
           <Link
             href="/hq/projects"
-            title="All projects / New client"
-            className="flex h-7 w-7 items-center justify-center rounded-lg border border-dashed border-[var(--hq-border)] text-[var(--hq-text-muted)] transition hover:border-[var(--hq-text-secondary)] hover:text-[var(--hq-text)]"
+            title="New client project"
+            className="flex h-7 w-7 items-center justify-center rounded-[7px] border border-dashed border-[var(--hq-border)] text-[var(--hq-text-muted)] transition hover:border-[var(--hq-text-secondary)] hover:text-[var(--hq-text)]"
           >
             <Plus className="h-3.5 w-3.5" />
           </Link>
         </div>
 
-        <div className="flex flex-col items-center gap-2.5">
+        <div className="flex flex-col items-center gap-2">
           <button
             type="button"
             onClick={toggleTheme}
-            title={theme === "dark" ? "Switch to crisp light mode" : "Switch to obsidian dark mode"}
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-[var(--hq-text-secondary)] transition hover:bg-[var(--hq-pill-active)] hover:text-[var(--hq-text)]"
+            title={theme === "light" ? "Switch to obsidian dark mode" : "Switch to crisp light mode"}
+            className="flex h-7 w-7 items-center justify-center rounded-[7px] text-[var(--hq-text-secondary)] transition hover:bg-[var(--hq-pill-active)] hover:text-[var(--hq-text)]"
           >
-            {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            {theme === "light" ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
           </button>
 
           <form action="/api/auth/logout" method="post">
             <button
               type="submit"
               title={`Signed in as ${user.email} — click to sign out`}
-              className="flex h-7 w-7 items-center justify-center rounded-full border border-[var(--hq-border)] bg-[var(--hq-surface)] font-mono text-[11px] font-semibold text-[var(--hq-text)] transition hover:border-[var(--hq-text-secondary)]"
+              className="flex h-7 w-7 items-center justify-center rounded-full bg-teal-500/15 font-mono text-[11px] font-semibold text-teal-700 transition hover:bg-teal-500/25"
             >
-              {getInitials(user.name)}
+              {user.name.slice(0, 1).toUpperCase()}
             </button>
           </form>
         </div>
       </aside>
 
-      {/* Secondary Studio Workspace Sidebar (220px — @leobenzoni signature) */}
-      <aside className="hidden w-[220px] shrink-0 flex-col justify-between border-r border-[var(--hq-border)] bg-[var(--hq-sidebar)] lg:flex">
+      {/* Secondary Studio Workspace Sidebar (218px — @leobenzoni Post 2) */}
+      <aside className="hidden w-[218px] shrink-0 flex-col justify-between border-r border-[var(--hq-border)] bg-[var(--hq-sidebar)] lg:flex">
         <div>
-          {/* Top Studio Header (44px) */}
           <div className="flex h-11 items-center justify-between border-b border-[var(--hq-border)] px-3.5">
             <Link href="/hq" className="flex min-w-0 items-center gap-2">
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border border-[var(--hq-border)] bg-[var(--hq-surface)] font-mono text-[10px] font-bold text-[var(--hq-text)]">
-                {getInitials(brandName).slice(0, 1)}
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border border-[var(--hq-border)] bg-[var(--hq-surface)] text-[var(--hq-text)]">
+                <StudioMark className="h-3.5 w-3.5" />
               </span>
-              <span className="truncate text-[13px] font-semibold tracking-tight text-[var(--hq-text)]">
+              <span className="truncate text-[13px] font-semibold tracking-[-0.01em] text-[var(--hq-text)]">
                 {brandName}
               </span>
             </Link>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-0.5">
               <Link
                 href="/hq/outbox"
-                title="Email Outbox"
+                title="Notifications & Outbox"
                 className="relative flex h-6 w-6 items-center justify-center rounded-md text-[var(--hq-text-muted)] transition hover:bg-[var(--hq-pill-active)] hover:text-[var(--hq-text)]"
               >
                 <Bell className="h-3.5 w-3.5" strokeWidth={1.6} />
@@ -222,7 +215,7 @@ export function HqShell({
               </Link>
               <Link
                 href="/hq/search"
-                title="Search & Start Session (⌘K)"
+                title="Search & New Session (⌘K)"
                 className="flex h-6 w-6 items-center justify-center rounded-md text-[var(--hq-text-muted)] transition hover:bg-[var(--hq-pill-active)] hover:text-[var(--hq-text)]"
               >
                 <Search className="h-3.5 w-3.5" strokeWidth={1.6} />
@@ -230,8 +223,7 @@ export function HqShell({
             </div>
           </div>
 
-          {/* Primary Nav */}
-          <nav className="space-y-0.5 p-2.5">
+          <nav className="space-y-0.5 p-2">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = item.exact
@@ -241,25 +233,32 @@ export function HqShell({
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition ${
+                  className={`relative flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition ${
                     isActive
-                      ? "bg-[var(--hq-pill-active)] text-[var(--hq-text)]"
-                      : "text-[var(--hq-text-secondary)] hover:bg-[var(--hq-pill-active)]/60 hover:text-[var(--hq-text)]"
+                      ? "text-[var(--hq-text)]"
+                      : "text-[var(--hq-text-secondary)] hover:text-[var(--hq-text)]"
                   }`}
                 >
-                  <span className="flex items-center gap-2.5">
+                  {isActive ? (
+                    <motion.span
+                      layoutId="hq-nav-pill"
+                      transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                      className="absolute inset-0 rounded-lg bg-[var(--hq-pill-active)]"
+                    />
+                  ) : null}
+                  <span className="relative z-10 flex items-center gap-2.5">
                     <Icon className="h-3.5 w-3.5 opacity-80" strokeWidth={1.65} />
                     {item.label}
                   </span>
                   {item.shortcut ? (
-                    <span className="font-mono text-[10px] text-[var(--hq-text-muted)]">
+                    <span className="relative z-10 font-mono text-[10px] text-[var(--hq-text-muted)]">
                       {item.shortcut}
                     </span>
                   ) : item.count !== undefined ? (
                     <span
-                      className={`font-mono text-[11px] ${
+                      className={`relative z-10 font-mono text-[11px] ${
                         item.highlightCount
-                          ? "rounded-full bg-amber-500/20 px-1.5 py-0.2 text-amber-400"
+                          ? "rounded-full bg-amber-500/15 px-1.5 text-amber-600"
                           : "text-[var(--hq-text-muted)]"
                       }`}
                     >
@@ -272,8 +271,7 @@ export function HqShell({
           </nav>
         </div>
 
-        {/* Bottom Pinned Setup Pill & Showroom Link */}
-        <div className="space-y-2 p-2.5">
+        <div className="space-y-1.5 p-2.5">
           <Link
             href="/"
             className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs text-[var(--hq-text-muted)] transition hover:bg-[var(--hq-pill-active)] hover:text-[var(--hq-text)]"
@@ -284,10 +282,10 @@ export function HqShell({
 
           <Link
             href="/hq/search"
-            className="flex items-center justify-between rounded-xl border border-[var(--hq-border)] bg-[var(--hq-surface)] px-3 py-2 text-xs transition hover:border-[var(--hq-text-muted)]"
+            className="flex items-center justify-between rounded-xl border border-[var(--hq-border)] bg-[var(--hq-surface)] px-3 py-2 text-xs shadow-2xs transition hover:border-[var(--hq-text-muted)]"
           >
             <span className="flex items-center gap-2 font-medium text-[var(--hq-text)]">
-              <span className="h-2.5 w-2.5 rounded-full border border-[var(--hq-text-muted)]" />
+              <span className="h-2.5 w-2.5 rounded-full border-[1.5px] border-[var(--hq-text-muted)]" />
               Getting started
             </span>
             <span className="font-mono text-[11px] text-[var(--hq-text-muted)]">
@@ -299,7 +297,6 @@ export function HqShell({
 
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Exact 44px Sticky Top Bar */}
         <header className="sticky top-0 z-30 flex h-11 items-center justify-between border-b border-[var(--hq-border)] bg-[var(--hq-canvas)]/95 px-5 backdrop-blur-xs">
           <div className="flex items-center gap-2 text-[13px]">
             {breadcrumb.parent ? (
@@ -314,11 +311,11 @@ export function HqShell({
           <div className="flex items-center gap-2">
             <Link
               href="/hq/search"
-              className="hidden items-center gap-2 rounded-lg border border-[var(--hq-border)] bg-[var(--hq-surface)] px-2.5 py-1 text-xs text-[var(--hq-text-muted)] transition hover:text-[var(--hq-text)] sm:inline-flex"
+              className="hidden items-center gap-2 rounded-lg border border-[var(--hq-border)] bg-[var(--hq-surface)] px-2.5 py-1 text-xs text-[var(--hq-text-muted)] shadow-2xs transition hover:border-[var(--hq-text-muted)] hover:text-[var(--hq-text)] sm:inline-flex"
             >
               <Search className="h-3 w-3" />
-              <span>Search or start session...</span>
-              <kbd className="rounded border border-[var(--hq-border)] px-1 font-mono text-[10px]">
+              <span>Search or start a session...</span>
+              <kbd className="rounded border border-[var(--hq-border)] bg-[var(--hq-well)] px-1 font-mono text-[10px]">
                 ⌘K
               </kbd>
             </Link>
@@ -329,7 +326,7 @@ export function HqShell({
               className="flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--hq-border)] text-[var(--hq-text-secondary)] lg:hidden"
               title="Toggle theme"
             >
-              {theme === "dark" ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+              {theme === "light" ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
             </button>
 
             <form action="/api/auth/logout" method="post" className="lg:hidden">
@@ -343,8 +340,7 @@ export function HqShell({
           </div>
         </header>
 
-        {/* Mobile Nav Strip */}
-        <nav className="flex items-center gap-2 overflow-x-auto border-b border-[var(--hq-border)] bg-[var(--hq-sidebar)] px-4 py-2 text-xs lg:hidden">
+        <nav className="flex items-center gap-1.5 overflow-x-auto border-b border-[var(--hq-border)] bg-[var(--hq-sidebar)] px-4 py-2 text-xs lg:hidden">
           {navItems.map((item) => (
             <Link
               key={item.href}

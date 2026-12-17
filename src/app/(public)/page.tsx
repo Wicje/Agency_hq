@@ -1,14 +1,20 @@
 import { asc, desc, eq } from "drizzle-orm";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Play } from "lucide-react";
+import {
+  ClientBrandMark,
+  FigmaLogo,
+  GitHubLogo,
+  NextJsLogo,
+  NotionLogo,
+  VercelLogo,
+} from "@/components/brand-logos";
 import { ServicesAccordion } from "@/components/services-accordion";
 import { getDb } from "@/db";
 import { projects, users } from "@/db/schema";
 import { siteConfig } from "@/lib/site-config";
 
 export const dynamic = "force-dynamic";
-
-const STACK_STRIP = ["Next.js", "GitHub", "Vercel", "Figma", "Notion"] as const;
 
 export default async function PublicShowroomPage() {
   const db = await getDb();
@@ -34,6 +40,14 @@ export default async function PublicShowroomPage() {
   ]);
 
   const featuredStudy = caseStudies[0] ?? null;
+
+  const stackStrip = [
+    { name: "Next.js", icon: <NextJsLogo className="h-5 w-5 text-[#03111c]" /> },
+    { name: "GitHub", icon: <GitHubLogo className="h-5 w-5 text-[#03111c]" /> },
+    { name: "Vercel", icon: <VercelLogo className="h-4 w-4 text-[#03111c]" /> },
+    { name: "Figma", icon: <FigmaLogo className="h-5 w-5" /> },
+    { name: "Notion", icon: <NotionLogo className="h-5 w-5 text-[#03111c]" /> },
+  ];
 
   return (
     <div>
@@ -66,13 +80,13 @@ export default async function PublicShowroomPage() {
               </Link>
             </div>
 
-            {/* Inline Proof Strip */}
             <div className="mt-10 flex flex-wrap items-center gap-x-7 gap-y-2 text-xs text-[rgb(3_17_28_/_0.65)]">
               <span>
                 <strong className="font-semibold text-[#03111c]">24h</strong> proposal turnaround
               </span>
               <span>
-                <strong className="font-semibold text-[#03111c]">Weekly</strong> Vercel preview checkpoints
+                <strong className="font-semibold text-[#03111c]">Weekly</strong> Vercel preview
+                checkpoints
               </span>
               <span>
                 <strong className="font-semibold text-[#03111c]">100%</strong> repo & IP handover
@@ -82,20 +96,23 @@ export default async function PublicShowroomPage() {
 
           {/* Right: 16:9 Dark Showcase Card */}
           <div className="lg:col-span-5">
-            <div className="relative flex aspect-16/10 flex-col items-center justify-center overflow-hidden bg-[#0f0f0f] p-8 text-white">
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(5,97,255,0.22),transparent_65%)]" />
+            <Link
+              href={featuredStudy ? `/work/${featuredStudy.slug}` : "/inquire"}
+              className="group relative flex aspect-16/10 flex-col items-center justify-center overflow-hidden bg-[#0f0f0f] p-8 text-white transition"
+            >
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(5,97,255,0.24),transparent_65%)] transition group-hover:opacity-100" />
               <div className="relative z-10 flex flex-col items-center text-center">
-                <span className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/10 backdrop-blur-xs">
+                <span className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/10 backdrop-blur-xs transition group-hover:scale-105">
                   <Play className="h-4 w-4 fill-white text-white" />
                 </span>
                 <p className="mt-4 font-mono text-lg font-bold tracking-[0.14em] uppercase">
                   {featuredStudy?.clientCompany || "STUDIO HQ"}
                 </p>
-                <p className="mt-1 text-xs text-white/60">
+                <p className="mt-1 text-xs text-white/65">
                   {featuredStudy?.caseStudyJson?.metrics || "Build-in-the-loop delivery"}
                 </p>
               </div>
-            </div>
+            </Link>
 
             <div className="mt-4 flex items-start justify-between gap-4">
               <div>
@@ -123,7 +140,6 @@ export default async function PublicShowroomPage() {
               ) : null}
             </div>
 
-            {/* 3-segment progress bar */}
             <div className="mt-3 grid grid-cols-3 gap-1.5">
               <div className="h-[2px] bg-[#03111c]" />
               <div className="h-[2px] bg-[rgb(3_17_28_/_0.15)]" />
@@ -133,21 +149,22 @@ export default async function PublicShowroomPage() {
         </div>
       </section>
 
-      {/* 5-Column Hairline Stack Grid */}
+      {/* 5-Column Hairline Stack Grid with Official SVG Logos */}
       <section className="border-y border-[rgb(3_17_28_/_0.10)]">
         <div className="mx-auto grid max-w-[1200px] grid-cols-2 divide-x divide-y divide-[rgb(3_17_28_/_0.10)] sm:grid-cols-5 sm:divide-y-0">
-          {STACK_STRIP.map((tool) => (
+          {stackStrip.map((tool) => (
             <div
-              key={tool}
-              className="flex h-20 items-center justify-center px-6 font-mono text-sm font-semibold tracking-tight text-[rgb(3_17_28_/_0.78)]"
+              key={tool.name}
+              className="flex h-20 items-center justify-center gap-2.5 px-6 text-sm font-semibold tracking-tight text-[#03111c]"
             >
-              {tool}
+              {tool.icon}
+              <span>{tool.name}</span>
             </div>
           ))}
         </div>
       </section>
 
-      {/* Services Accordion ("How we help") */}
+      {/* Services Accordion */}
       <section id="services" className="mx-auto max-w-[1200px] px-6 py-20 md:py-28">
         <div className="mx-auto max-w-2xl text-center">
           <p className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-[rgb(3_17_28_/_0.58)]">
@@ -188,7 +205,6 @@ export default async function PublicShowroomPage() {
                   key={study.id}
                   className="grid border border-[rgb(3_17_28_/_0.10)] bg-white lg:grid-cols-2"
                 >
-                  {/* Text Panel */}
                   <div
                     className={`flex flex-col justify-between p-8 md:p-11 ${
                       isReversed ? "lg:order-2" : ""
@@ -197,6 +213,7 @@ export default async function PublicShowroomPage() {
                     <div>
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
+                          <ClientBrandMark seed={study.clientCompany || study.name} size="sm" />
                           <span className="text-sm font-semibold text-[#03111c]">
                             {study.clientCompany || study.name}
                           </span>
@@ -205,14 +222,6 @@ export default async function PublicShowroomPage() {
                               {cs.metrics}
                             </span>
                           ) : null}
-                          {(cs?.techStack ?? []).slice(0, 2).map((tag) => (
-                            <span
-                              key={tag}
-                              className="rounded-[2px] bg-[rgb(3_17_28_/_0.05)] px-2 py-0.5 text-[11px] font-medium text-[rgb(3_17_28_/_0.62)]"
-                            >
-                              {tag}
-                            </span>
-                          ))}
                         </div>
                         <span className="font-mono text-[11px] text-[rgb(3_17_28_/_0.48)]">
                           {cs?.year || "2026"}
@@ -237,7 +246,6 @@ export default async function PublicShowroomPage() {
                       </div>
                     </div>
 
-                    {/* Inset Quote / Outcome Box */}
                     <div className="mt-8 border border-[rgb(3_17_28_/_0.08)] bg-[#fafafa] p-4">
                       <p className="text-xs leading-relaxed text-[rgb(3_17_28_/_0.75)]">
                         &ldquo;{cs?.outcome || "Shipped cleanly across weekly checkpoints."}&rdquo;
@@ -248,7 +256,6 @@ export default async function PublicShowroomPage() {
                     </div>
                   </div>
 
-                  {/* Visual Panel */}
                   <div
                     className={`flex min-h-[300px] flex-col justify-between p-8 md:p-11 ${
                       idx % 2 === 0
@@ -288,7 +295,7 @@ export default async function PublicShowroomPage() {
         </div>
       </section>
 
-      {/* Process + People */}
+      {/* Process */}
       <section
         id="process"
         className="border-t border-[rgb(3_17_28_/_0.10)] bg-[#fafafa] py-20 md:py-24"
@@ -336,14 +343,7 @@ export default async function PublicShowroomPage() {
               <div key={person.id} className="flex flex-col justify-between bg-white p-7">
                 <div>
                   <div className="flex items-center justify-between">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-[4px] bg-[#03111c] font-mono text-sm font-semibold text-white">
-                      {person.name
-                        .split(" ")
-                        .map((p) => p[0])
-                        .join("")
-                        .slice(0, 2)
-                        .toUpperCase()}
-                    </div>
+                    <ClientBrandMark seed={person.name} size="lg" />
                     <span className="rounded-[2px] bg-[rgb(3_17_28_/_0.05)] px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[rgb(3_17_28_/_0.62)]">
                       {person.specialty || "builder"}
                     </span>
@@ -377,7 +377,7 @@ export default async function PublicShowroomPage() {
         </div>
       </section>
 
-      {/* Dark Pre-Footer CTA with Electric Blue Glow (DesignMe Signature) */}
+      {/* Dark Pre-Footer CTA with Electric Blue Glow */}
       <section className="dm-tide-glow px-6 py-24 text-center text-white md:py-32">
         <div className="mx-auto max-w-2xl">
           <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-white/60">

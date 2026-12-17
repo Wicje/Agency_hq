@@ -2,7 +2,19 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Minus, Plus } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowRight, Check, Minus, Plus } from "lucide-react";
+import {
+  FigmaLogo,
+  GitHubLogo,
+  GmailLogo,
+  GoogleCalendarLogo,
+  NextJsLogo,
+  NotionLogo,
+  ResendLogo,
+  SupabaseLogo,
+  VercelLogo,
+} from "@/components/brand-logos";
 
 const SERVICES_LIST = [
   {
@@ -12,37 +24,55 @@ const SERVICES_LIST = [
       "Full-stack Next.js, TypeScript, and Postgres builds architected for speed, clean data models, and zero-downtime Vercel deployments.",
     bullets: [
       "App Router architecture, Drizzle/Postgres schema & role-based auth",
-      "Stripe, GitHub, Vercel, Notion, and Google Workspace integrations",
+      "GitHub, Vercel, Supabase, and Resend wired cleanly from day one",
       "Weekly curated staging checkpoints inside your private Client Portal",
     ],
-    previewLabel: "NEXT.JS · POSTGRES · VERCEL",
-    previewMetric: "Weekly live preview URLs",
+    deliverableTitle: "Production Stack",
+    deliverableMetric: "Weekly live Vercel previews",
+    logos: [
+      { label: "Next.js", icon: <NextJsLogo className="h-5 w-5 text-[#03111c]" /> },
+      { label: "Supabase", icon: <SupabaseLogo className="h-5 w-5" /> },
+      { label: "Vercel", icon: <VercelLogo className="h-4 w-4 text-[#03111c]" /> },
+      { label: "GitHub", icon: <GitHubLogo className="h-5 w-5 text-[#03111c]" /> },
+    ],
   },
   {
     num: "02",
     title: "Design Systems & UI Craft",
     summary:
-      "Sharp, high-contrast interfaces translated straight from Figma into production Tailwind component libraries with zero handoff drift.",
+      "High-contrast editorial interfaces translated directly from Figma into responsive Tailwind component libraries with zero handoff drift.",
     bullets: [
-      "Interactive Figma prototypes embedded directly in client checkpoints",
-      "Accessible, responsive component kits with light & dark token parity",
-      "Editorial landing pages built to convert attention into pipeline",
+      "Interactive Figma prototypes embedded directly inside client checkpoints",
+      "Accessible, responsive component kits with crisp light & dark parity",
+      "High-converting landing pages engineered for speed and clarity",
     ],
-    previewLabel: "FIGMA · DESIGN TOKENS · UI",
-    previewMetric: "Pixel-true implementation",
+    deliverableTitle: "Design-to-Code System",
+    deliverableMetric: "Pixel-faithful Figma builds",
+    logos: [
+      { label: "Figma", icon: <FigmaLogo className="h-5 w-5" /> },
+      { label: "Next.js", icon: <NextJsLogo className="h-5 w-5 text-[#03111c]" /> },
+      { label: "Vercel", icon: <VercelLogo className="h-4 w-4 text-[#03111c]" /> },
+      { label: "Notion", icon: <NotionLogo className="h-5 w-5 text-[#03111c]" /> },
+    ],
   },
   {
     num: "03",
     title: "AI Workflows & Internal OS",
     summary:
-      "Human-in-the-loop AI assistants, automated proposal & digest pipelines, and bespoke internal tools wired to the stack your team lives in.",
+      "Human-in-the-loop AI assistants, automated proposal & checkpoint pipelines, and bespoke back-office dashboards wired to your real stack.",
     bullets: [
-      "Structured AI SDK workflows with human approval before customer send",
+      "Structured AI SDK workflows with founder approval before client send",
       "Custom client portals, CRM pipelines, and live operational dashboards",
-      "Clean documentation and full repository ownership at offboarding",
+      "Clean Notion SOPs and full repository ownership at offboarding",
     ],
-    previewLabel: "AI SDK · AUTOMATIONS · HQ",
-    previewMetric: "Human-in-the-loop reliability",
+    deliverableTitle: "Connected Operations",
+    deliverableMetric: "Human-in-the-loop reliability",
+    logos: [
+      { label: "Gmail", icon: <GmailLogo className="h-5 w-5" /> },
+      { label: "Calendar", icon: <GoogleCalendarLogo className="h-5 w-5" /> },
+      { label: "Resend", icon: <ResendLogo className="h-5 w-5" /> },
+      { label: "Notion", icon: <NotionLogo className="h-5 w-5 text-[#03111c]" /> },
+    ],
   },
 ] as const;
 
@@ -58,7 +88,7 @@ export function ServicesAccordion() {
             <button
               type="button"
               onClick={() => setOpenIdx(isOpen ? -1 : idx)}
-              className="flex w-full items-center justify-between gap-6 text-left group"
+              className="group flex w-full items-center justify-between gap-6 text-left"
             >
               <div className="flex items-baseline gap-6 md:gap-10">
                 <span className="font-mono text-xl font-medium tracking-tight text-[rgb(3_17_28_/_0.35)] md:text-2xl">
@@ -73,59 +103,72 @@ export function ServicesAccordion() {
               </span>
             </button>
 
-            {isOpen ? (
-              <div className="mt-7 grid gap-8 md:grid-cols-12 md:pl-16">
-                <div className="flex flex-col justify-between border border-[rgb(3_17_28_/_0.10)] bg-[#f5f5f5] p-6 md:col-span-5">
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono text-[11px] uppercase tracking-wider text-[rgb(3_17_28_/_0.58)]">
-                      {service.previewLabel}
-                    </span>
-                    <span className="h-2 w-2 rounded-full bg-[#0561ff]" />
-                  </div>
-                  <div className="my-8 space-y-2.5">
-                    <div className="h-2.5 w-3/4 bg-[rgb(3_17_28_/_0.12)]" />
-                    <div className="h-2.5 w-1/2 bg-[rgb(3_17_28_/_0.08)]" />
-                    <div className="mt-4 grid grid-cols-3 gap-2">
-                      <div className="h-14 border border-[rgb(3_17_28_/_0.10)] bg-white" />
-                      <div className="h-14 border border-[rgb(3_17_28_/_0.10)] bg-white" />
-                      <div className="h-14 border border-[#0561ff]/30 bg-[#f0f4ff]" />
+            <AnimatePresence initial={false}>
+              {isOpen ? (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                  className="overflow-hidden"
+                >
+                  <div className="mt-7 grid gap-8 md:grid-cols-12 md:pl-16">
+                    <div className="flex flex-col justify-between border border-[rgb(3_17_28_/_0.10)] bg-[#fafafa] p-6 md:col-span-5">
+                      <div>
+                        <p className="font-mono text-[11px] uppercase tracking-wider text-[rgb(3_17_28_/_0.52)]">
+                          {service.deliverableTitle}
+                        </p>
+                        <div className="mt-5 grid grid-cols-2 gap-2.5">
+                          {service.logos.map((tool) => (
+                            <div
+                              key={tool.label}
+                              className="flex items-center gap-2.5 border border-[rgb(3_17_28_/_0.08)] bg-white px-3 py-2.5"
+                            >
+                              {tool.icon}
+                              <span className="text-xs font-medium text-[#03111c]">
+                                {tool.label}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                      <p className="mt-6 border-t border-[rgb(3_17_28_/_0.08)] pt-4 font-mono text-xs font-medium text-[#03111c]">
+                        {service.deliverableMetric}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-col justify-between md:col-span-7">
+                      <div>
+                        <p className="text-base leading-relaxed text-[rgb(3_17_28_/_0.75)]">
+                          {service.summary}
+                        </p>
+                        <ul className="mt-5 space-y-2.5">
+                          {service.bullets.map((b) => (
+                            <li
+                              key={b}
+                              className="flex items-start gap-2.5 text-sm text-[rgb(3_17_28_/_0.78)]"
+                            >
+                              <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#0561ff]" />
+                              {b}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      <div className="mt-7">
+                        <Link
+                          href="/inquire"
+                          className="inline-flex items-center gap-1.5 border-b-2 border-[#03111c] pb-0.5 text-sm font-semibold text-[#03111c] transition hover:border-[#0561ff] hover:text-[#0561ff]"
+                        >
+                          Start a {service.title.toLowerCase()} brief
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </div>
                     </div>
                   </div>
-                  <p className="font-mono text-xs font-medium text-[#03111c]">
-                    {service.previewMetric}
-                  </p>
-                </div>
-
-                <div className="flex flex-col justify-between md:col-span-7">
-                  <div>
-                    <p className="text-base leading-relaxed text-[rgb(3_17_28_/_0.75)]">
-                      {service.summary}
-                    </p>
-                    <ul className="mt-5 space-y-2.5">
-                      {service.bullets.map((b) => (
-                        <li
-                          key={b}
-                          className="flex items-start gap-2.5 text-sm text-[rgb(3_17_28_/_0.75)]"
-                        >
-                          <span className="mt-2 h-1.5 w-1.5 shrink-0 bg-[#0561ff]" />
-                          {b}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <div className="mt-7">
-                    <Link
-                      href="/inquire"
-                      className="inline-flex items-center gap-1.5 border-b-2 border-[#03111c] pb-0.5 text-sm font-semibold text-[#03111c] transition hover:border-[#0561ff] hover:text-[#0561ff]"
-                    >
-                      Start a {service.title.toLowerCase()} brief
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            ) : null}
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
           </div>
         );
       })}
