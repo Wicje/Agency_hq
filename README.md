@@ -1,8 +1,8 @@
 # Agency HQ
 
-A unified **Personal & Agency Operating System** built around a zero-friction **Build-in-the-Loop** workflow. Agency HQ combines a public portfolio showroom, a private founder/team back office, and passwordless magic-link client portals in a single Next.js application.
+> **Live Demo:** https://agency-hq-xi.vercel.app · **Studio HQ:** https://agency-hq-xi.vercel.app/hq · **Client Inquiry:** https://agency-hq-xi.vercel.app/inquire
 
-**Live Production:** https://agency-hq-xi.vercel.app
+A unified **Personal & Agency Operating System** built around a zero-friction **Build-in-the-Loop** workflow. Agency HQ combines a public portfolio showroom, a private founder/team back office, and passwordless magic-link client portals in a single Next.js application.
 
 ---
 
@@ -89,6 +89,7 @@ Create a `.env.local` file in the project root. In local mode, Agency HQ boots a
 | `GITHUB_TOKEN` | Optional | Enables syncing private GitHub repos & 1-click GitHub Issue creation |
 | `GITHUB_WEBHOOK_SECRET` | Optional | HMAC signature verification for `/api/webhooks/github` |
 | `VERCEL_TOKEN` | Optional | Lists deployments and enables 1-click redeploy/promote |
+| `NOTION_TOKEN` | Optional | Enables live Notion page search inside Connect Tools (`/api/integrations/notion/search`) |
 
 ### 3. Run the dev server
 ```bash
